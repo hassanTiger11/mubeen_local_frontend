@@ -1,0 +1,219 @@
+import 'dart:convert';
+import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../l10n/app_localizations.dart';
+import '../services/frappe_client.dart';
+import 'register_case_list_screen.dart';
+import 'report_case_screen.dart';
+
+const String kFrappeBaseUrl = 'http://mubeen.wowdigital.sa';
+const String _kAuthTokenKey = 'musaf_auth_token';
+const String _kUserDataKey = 'musaf_user_data';
+
+class HomeScreen extends StatefulWidget {
+  const HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  FrappeClient? _client;
+  String? _roleProfile;
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _initClient();
+  }
+
+  Future<void> _initClient() async {
+    final prefs = await SharedPreferences.getInstance();
+    final token = prefs.getString(_kAuthTokenKey);
+    final userJson = prefs.getString(_kUserDataKey);
+    
+    if (token == null || token.isEmpty) {
+      if (mounted) {
+        setState(() {
+          _loading = false;
+        });
+      }
+      return;
+    }
+    
+    final client = FrappeClient(baseUrl: kFrappeBaseUrl)..setAuthToken(token);
+    if (userJson != null && userJson.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(userJson);
+        if (decoded is Map<String, dynamic>) {
+          client.setCurrentUser(decoded);
+          // Extract role_profile from user data
+          final roleProfile = decoded['role_profile'] as String?;
+          if (roleProfile != null && roleProfile.isNotEmpty) {
+            setState(() {
+              _roleProfile = roleProfile;
+              _client = client;
+              _loading = false;
+            });
+            return; // Use cached role_profile, no need to fetch
+          }
+        }
+      } catch (_) {
+        // ignore JSON errors
+      }
+    }
+    
+    // Try to fetch fresh profile to get latest role_profile
+    try {
+      final profile = await client.fetchProfile();
+      if (mounted) {
+        final roleProfile = profile['role_profile'] as String?;
+        setState(() {
+          _roleProfile = roleProfile;
+          _client = client;
+          _loading = false;
+        });
+      }
+    } catch (_) {
+      // If fetch fails, use cached data
+      if (mounted) {
+        setState(() {
+          _client = client;
+          _loading = false;
+        });
+      }
+    }
+  }
+
+  bool get _hasReportCaseRole => _roleProfile == 'Report Case';
+  bool get _hasRegisterCaseRole => _roleProfile == 'Register Case';
+  bool get _shouldHideRegisterCase => _hasReportCaseRole && !_hasRegisterCaseRole;
+  bool get _shouldDisableRegisterCase => !_hasRegisterCaseRole;
+
+  @override
+  Widget build(BuildContext context) {
+    final loc = AppLocalizations.of(context);
+    return SingleChildScrollView(
+      child: Padding(
+        padding: const EdgeInsets.all(24.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const SizedBox(height: 8),
+            Text(
+              loc?.rapidCare ?? 'RapidCare',
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: Colors.black87,
+                  ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              loc?.paramedic ?? 'Paramedic',
+              style: Theme.of(context).textTheme.displaySmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: Colors.black87,
+                  ),
+            ),
+            const SizedBox(height: 24),
+            Row(
+              children: [
+                Expanded(
+                  child: GestureDetector(
+                    onTap: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const ReportCaseScreen()),
+                      );
+                    },
+                    child: _buildActionCard(
+                      context,
+                      title: loc?.reportCase ?? 'Report Case',
+                      subtitle: loc?.rapidAlertsForTeamResponse ?? 'Rapid alerts for team response',
+                      icon: Icons.playlist_add,
+                    ),
+                  ),
+                ),
+                if (!_loading && !_shouldHideRegisterCase) ...[
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: _shouldDisableRegisterCase
+                          ? null
+                          : () {
+                              Navigator.of(context).push(
+                                MaterialPageRoute(builder: (_) => const RegisterCaseListScreen()),
+                              );
+                            },
+                      child: Opacity(
+                        opacity: _shouldDisableRegisterCase ? 0.5 : 1.0,
+                        child: _buildActionCard(
+                          context,
+                          title: loc?.registerCase ?? 'Register Case',
+                          subtitle: loc?.recordAndTrackCase ?? 'Record and track a case',
+                          icon: Icons.description_outlined,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildActionCard(BuildContext context,
+      {required String title,
+      required String subtitle,
+      required IconData icon,
+      bool disabled = false}) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: disabled ? 0.5 : 0.85),
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: disabled ? 0.02 : 0.05),
+            blurRadius: 16,
+            offset: const Offset(0, 10),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            height: 32,
+            width: 32,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+              color: const Color(0xFF8EC9E4).withValues(alpha: disabled ? 0.08 : 0.15),
+            ),
+            child: Icon(icon, size: 18, color: disabled ? Colors.grey : Colors.black87),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            title,
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: disabled ? Colors.grey : Colors.black87,
+                ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            subtitle,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: disabled ? Colors.grey : Colors.black54,
+                ),
+          ),
+        ],
+      ),
+    );
+  }
+
+}
+

@@ -26,6 +26,9 @@ String translateErrorMessage(String message, AppLocalizations? loc) {
   if (lower.contains('user not found') || lower.contains('user does not exist')) {
     return loc.userNotFound;
   }
+  if (lower.contains('account not found') || (lower.contains('account') && lower.contains('not found'))) {
+    return loc.accountNotFound ?? loc.userNotFound;
+  }
   if (lower.contains('incorrect password') || (lower.contains('password') && lower.contains('incorrect'))) {
     return loc.incorrectPassword;
   }
@@ -48,6 +51,22 @@ String translateErrorMessage(String message, AppLocalizations? loc) {
   }
   if (lower.contains('old password') && lower.contains('incorrect')) {
     return loc.oldPasswordIncorrect ?? 'Old password is incorrect.';
+  }
+  if (lower.contains('passwords do not match') || (lower.contains('password') && lower.contains('match'))) {
+    return loc.passwordsDoNotMatch ?? 'Passwords do not match.';
+  }
+  
+  // OTP/Verification code errors
+  if (lower.contains('invalid') && (lower.contains('otp') || lower.contains('verification code') || lower.contains('code'))) {
+    return loc.invalidOtp ?? 'Invalid verification code. Please enter a valid 6-digit code.';
+  }
+  if (lower.contains('otp') || lower.contains('verification code')) {
+    if (lower.contains('expired')) {
+      return loc.otpExpired ?? 'Verification code has expired. Please request a new code.';
+    }
+    if (lower.contains('invalid') || lower.contains('incorrect')) {
+      return loc.invalidOtp ?? 'Invalid verification code. Please enter a valid 6-digit code.';
+    }
   }
   
   // Connection errors

@@ -52,6 +52,21 @@ class _MyAppState extends State<MyApp> {
       title: 'Mubeen',
       debugShowCheckedModeBanner: false,
       locale: _locale,
+      builder: (context, child) {
+        final loc = AppLocalizations.of(context);
+        // إظهار شريط يوضح أن النسخة تجريبية في أعلى التطبيق
+        final appChild = child ?? const SizedBox.shrink();
+        return Banner(
+          message: loc?.betaVersion ?? 'Beta version',
+          location: BannerLocation.topStart,
+          color: Colors.redAccent,
+          textStyle: const TextStyle(
+            fontWeight: FontWeight.w700,
+            fontSize: 10,
+          ),
+          child: appChild,
+        );
+      },
       localizationsDelegates: const [
         AppLocalizations.delegate,
         GlobalMaterialLocalizations.delegate,

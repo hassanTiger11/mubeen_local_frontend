@@ -6,10 +6,9 @@ import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../l10n/app_localizations.dart';
 import '../services/frappe_client.dart';
+import '../config/app_config.dart';
 import '../utils/error_translator.dart';
-// No longer need to import home_screen
-import 'history_screen.dart';
-import 'settings_screen.dart';
+import 'login_screen.dart';
 
 class ReportCaseScreen extends StatefulWidget {
   const ReportCaseScreen({super.key});
@@ -17,24 +16,91 @@ class ReportCaseScreen extends StatefulWidget {
   @override
   State<ReportCaseScreen> createState() => _ReportCaseScreenState();
 }
-
-const String kFrappeBaseUrl = 'http://mubeen.wowdigital.sa';
 const String _kAuthTokenKey = 'musaf_auth_token';
 const String _kUserDataKey = 'musaf_user_data';
+// Draft keys for temporary save
+const String _kDraftDescription = 'report_case_draft_description';
+const String _kDraftFloor = 'report_case_draft_floor';
+const String _kDraftReporterName = 'report_case_draft_reporter_name';
+const String _kDraftReporterPhone = 'report_case_draft_reporter_phone';
+const String _kDraftCaseType = 'report_case_draft_case_type';
+const String _kDraftCaseSeverity = 'report_case_draft_case_severity';
+const String _kDraftLocationAddress = 'report_case_draft_location_address';
+const String _kDraftLatitude = 'report_case_draft_latitude';
+const String _kDraftLongitude = 'report_case_draft_longitude';
 
 class _ReportCaseScreenState extends State<ReportCaseScreen> {
   final TextEditingController _descriptionController = TextEditingController();
+  final TextEditingController _floorController = TextEditingController();
+  final TextEditingController _reporterNameController = TextEditingController();
+  final TextEditingController _reporterPhoneController = TextEditingController();
   bool _hasLocation = false;
   Position? _selectedPosition;
   String? _locationAddress;
+  String? _caseType;
+  String? _caseSeverity;
   late FrappeClient _client;
   bool _isSubmitting = false;
   String? _bannerError;
+  bool _isLoggedIn = false;
+  
+  // Case Type options
+  static const List<String> _caseTypes = [
+    'Airway Obstruction',
+    'Anaphylaxis',
+    'Asthma',
+    'Behavioral Emergency',
+    'Burn Injury',
+    'Cardiac Arrest',
+    'Chest Pain',
+    'Acute Coronary Syndrome',
+    'Diabetic Emergency',
+    'Drowning',
+    'Electrocution',
+    'Environmental Emergency',
+    'Heat Stroke',
+    'Hypothermia',
+    'Fracture',
+    'Dislocation',
+    'Gastrointestinal Bleeding',
+    'Head Injury',
+    'Hypoglycemia',
+    'Obstetric Emergency',
+    'Delivery',
+    'Miscarriage',
+    'Bleeding',
+    'Poisoning',
+    'Overdose',
+    'Respiratory Distress',
+    'Seizure',
+    'Shock',
+    'Spinal Injury',
+    'Stroke',
+    'CVA',
+    'Trauma',
+    'Blunt',
+    'Penetrating',
+    'Unconscious',
+    'Altered Mental Status',
+    'Urinary Retention',
+    'Other',
+  ];
+  
+  // Case Severity options
+  static const List<String> _caseSeverities = [
+    'ECHO',
+    'DELTA',
+    'BRAVO',
+    'CHARLIE',
+    'ALPHA',
+  ];
 
   @override
   void initState() {
     super.initState();
     _initClient();
+    _loadDraftData();
+    _setupAutoSave();
   }
 
   Future<void> _initClient() async {
@@ -43,16 +109,15 @@ class _ReportCaseScreenState extends State<ReportCaseScreen> {
     final userJson = prefs.getString(_kUserDataKey);
     
     if (token == null || token.isEmpty) {
-      if (mounted) {
-        final loc = AppLocalizations.of(context);
-        setState(() {
-          _bannerError = loc?.youAreNotLoggedIn ?? 'You are not logged in.';
-        });
-      }
+      // User is not logged in - allow reporting without login
+      setState(() {
+        _isLoggedIn = false;
+        _client = FrappeClient(baseUrl: AppConfig.frappeBaseUrl);
+      });
       return;
     }
     
-    final client = FrappeClient(baseUrl: kFrappeBaseUrl)..setAuthToken(token);
+    final client = FrappeClient(baseUrl: AppConfig.frappeBaseUrl)..setAuthToken(token);
     if (userJson != null && userJson.isNotEmpty) {
       try {
         final decoded = jsonDecode(userJson);
@@ -65,13 +130,21 @@ class _ReportCaseScreenState extends State<ReportCaseScreen> {
     }
     
     setState(() {
+      _isLoggedIn = true;
       _client = client;
     });
   }
 
   @override
   void dispose() {
+    _descriptionController.removeListener(_saveDraftData);
+    _floorController.removeListener(_saveDraftData);
+    _reporterNameController.removeListener(_saveDraftData);
+    _reporterPhoneController.removeListener(_saveDraftData);
     _descriptionController.dispose();
+    _floorController.dispose();
+    _reporterNameController.dispose();
+    _reporterPhoneController.dispose();
     _client.dispose();
     super.dispose();
   }
@@ -79,14 +152,44 @@ class _ReportCaseScreenState extends State<ReportCaseScreen> {
   Future<void> _submitReport() async {
     if (_isSubmitting) return;
     
-    final description = _descriptionController.text.trim();
-    if (description.isEmpty) {
       final loc = AppLocalizations.of(context);
+    
+    // Validate required fields: Location and Floor
+    if (!_hasLocation || _selectedPosition == null) {
       setState(() {
-        _bannerError = loc?.pleaseEnterDescription ?? 'Please enter a description.';
+        _bannerError = loc?.pleaseEnterLocation ?? 'Please select a location.';
       });
       return;
     }
+    
+    final floor = _floorController.text.trim();
+    if (floor.isEmpty) {
+      setState(() {
+        _bannerError = loc?.pleaseEnterFloor ?? 'Please enter floor number.';
+      });
+      return;
+    }
+    
+    // Validate reporter fields if not logged in
+    if (!_isLoggedIn) {
+      final reporterName = _reporterNameController.text.trim();
+      final reporterPhone = _reporterPhoneController.text.trim();
+      
+      if (reporterName.isEmpty) {
+        setState(() {
+          _bannerError = loc?.pleaseEnterReporterName ?? 'Please enter reporter name.';
+        });
+        return;
+      }
+      if (reporterPhone.isEmpty) {
+        setState(() {
+          _bannerError = loc?.pleaseEnterReporterPhone ?? 'Please enter reporter phone number.';
+        });
+        return;
+      }
+    }
+    
+    final description = _descriptionController.text.trim();
     
     setState(() {
       _isSubmitting = true;
@@ -95,13 +198,21 @@ class _ReportCaseScreenState extends State<ReportCaseScreen> {
     
     try {
       await _client.saveReportCase(
-        description: description,
+        description: description.isEmpty ? '' : description,
         locationAddress: _locationAddress,
-        latitude: _selectedPosition?.latitude,
-        longitude: _selectedPosition?.longitude,
+        latitude: _selectedPosition!.latitude,
+        longitude: _selectedPosition!.longitude,
+        floor: floor,
+        caseType: _caseType,
+        caseSeverity: _caseSeverity,
+        reporterName: !_isLoggedIn ? _reporterNameController.text.trim() : null,
+        reporterPhone: !_isLoggedIn ? _reporterPhoneController.text.trim() : null,
       );
       
       if (!mounted) return;
+      
+      // Clear draft data after successful save
+      await _clearDraftData();
       
       // Show success dialog in center of screen
       _showSuccessDialog();
@@ -179,10 +290,137 @@ class _ReportCaseScreenState extends State<ReportCaseScreen> {
     Future.delayed(const Duration(seconds: 2), () {
       if (mounted) {
         Navigator.of(context).pop(); // Close dialog
-        Navigator.of(context).pop(); // Close report case screen
+        
+        // If user is not logged in, go back to login screen
+        // Otherwise, just pop to previous screen
+        if (!_isLoggedIn) {
+          // Pop all screens until we reach login screen or go to login screen
+          Navigator.of(context).popUntil((route) {
+            // If we can pop, pop. Otherwise navigate to login
+            return route.isFirst;
+          });
+          // If we're not at login screen, navigate to it
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute(builder: (_) => const LoginScreen()),
+          );
+        } else {
+          // User is logged in, just pop to previous screen
+          Navigator.of(context).pop(); // Close report case screen
+        }
       }
     });
   }
+
+  // Load draft data from SharedPreferences
+  Future<void> _loadDraftData() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      
+      // Load text fields
+      final description = prefs.getString(_kDraftDescription);
+      final floor = prefs.getString(_kDraftFloor);
+      final reporterName = prefs.getString(_kDraftReporterName);
+      final reporterPhone = prefs.getString(_kDraftReporterPhone);
+      final caseType = prefs.getString(_kDraftCaseType);
+      final caseSeverity = prefs.getString(_kDraftCaseSeverity);
+      final locationAddress = prefs.getString(_kDraftLocationAddress);
+      final latitude = prefs.getDouble(_kDraftLatitude);
+      final longitude = prefs.getDouble(_kDraftLongitude);
+      
+      if (mounted) {
+          setState(() {
+          if (description != null) _descriptionController.text = description;
+          if (floor != null) _floorController.text = floor;
+          if (reporterName != null) _reporterNameController.text = reporterName;
+          if (reporterPhone != null) _reporterPhoneController.text = reporterPhone;
+          if (caseType != null) _caseType = caseType;
+          if (caseSeverity != null) _caseSeverity = caseSeverity;
+          if (locationAddress != null) {
+            _locationAddress = locationAddress;
+            _hasLocation = true;
+          }
+          if (latitude != null && longitude != null) {
+            _selectedPosition = Position(
+              latitude: latitude,
+              longitude: longitude,
+              timestamp: DateTime.now(),
+              accuracy: 10.0,
+              altitude: 0.0,
+              heading: 0.0,
+              speed: 0.0,
+              speedAccuracy: 0.0,
+              altitudeAccuracy: 0.0,
+              headingAccuracy: 0.0,
+            );
+          }
+          });
+      }
+    } catch (e) {
+      debugPrint('Error loading draft data: $e');
+  }
+  }
+
+  // Save draft data to SharedPreferences
+  Future<void> _saveDraftData() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      
+      await prefs.setString(_kDraftDescription, _descriptionController.text);
+      await prefs.setString(_kDraftFloor, _floorController.text);
+      await prefs.setString(_kDraftReporterName, _reporterNameController.text);
+      await prefs.setString(_kDraftReporterPhone, _reporterPhoneController.text);
+      if (_caseType != null) {
+        await prefs.setString(_kDraftCaseType, _caseType!);
+      } else {
+        await prefs.remove(_kDraftCaseType);
+      }
+      if (_caseSeverity != null) {
+        await prefs.setString(_kDraftCaseSeverity, _caseSeverity!);
+      } else {
+        await prefs.remove(_kDraftCaseSeverity);
+      }
+      if (_locationAddress != null) {
+        await prefs.setString(_kDraftLocationAddress, _locationAddress!);
+      } else {
+        await prefs.remove(_kDraftLocationAddress);
+      }
+      if (_selectedPosition != null) {
+        await prefs.setDouble(_kDraftLatitude, _selectedPosition!.latitude);
+        await prefs.setDouble(_kDraftLongitude, _selectedPosition!.longitude);
+      } else {
+        await prefs.remove(_kDraftLatitude);
+        await prefs.remove(_kDraftLongitude);
+      }
+    } catch (e) {
+      debugPrint('Error saving draft data: $e');
+    }
+  }
+
+  // Clear draft data after successful save
+  Future<void> _clearDraftData() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_kDraftDescription);
+      await prefs.remove(_kDraftFloor);
+      await prefs.remove(_kDraftReporterName);
+      await prefs.remove(_kDraftReporterPhone);
+      await prefs.remove(_kDraftCaseType);
+      await prefs.remove(_kDraftCaseSeverity);
+      await prefs.remove(_kDraftLocationAddress);
+      await prefs.remove(_kDraftLatitude);
+      await prefs.remove(_kDraftLongitude);
+    } catch (e) {
+      debugPrint('Error clearing draft data: $e');
+    }
+  }
+
+  // Setup auto-save listeners
+  void _setupAutoSave() {
+    _descriptionController.addListener(_saveDraftData);
+    _floorController.addListener(_saveDraftData);
+    _reporterNameController.addListener(_saveDraftData);
+    _reporterPhoneController.addListener(_saveDraftData);
+      }
 
   Future<void> _showLocationBottomSheet() async {
     await showModalBottomSheet(
@@ -191,66 +429,15 @@ class _ReportCaseScreenState extends State<ReportCaseScreen> {
       backgroundColor: Colors.transparent,
       builder: (context) => _LocationBottomSheet(
         onLocationSelected: (position, address) {
-          setState(() {
-            _hasLocation = true;
-            _selectedPosition = position;
-            _locationAddress = address;
-          });
-        },
-      ),
-    );
-  }
-
-  Future<void> _getCurrentLocation() async {
-    try {
-      bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
-      if (!serviceEnabled) {
-        if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Location services are disabled.')),
-        );
-        return;
-      }
-
-      LocationPermission permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied) {
-        permission = await Geolocator.requestPermission();
-        if (permission == LocationPermission.denied) {
-          if (!mounted) return;
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Location permissions are denied.')),
-          );
-          return;
-        }
-      }
-
-      if (permission == LocationPermission.deniedForever) {
-        if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Location permissions are permanently denied.')),
-        );
-        return;
-      }
-
-      Position position = await Geolocator.getCurrentPosition(
-        desiredAccuracy: LocationAccuracy.high,
-      );
-
       setState(() {
         _hasLocation = true;
         _selectedPosition = position;
-        _locationAddress = '${position.latitude.toStringAsFixed(6)}, ${position.longitude.toStringAsFixed(6)}';
+            _locationAddress = address;
       });
-
-      if (mounted) {
-        Navigator.of(context).pop();
-      }
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error getting location: $e')),
+          _saveDraftData(); // Save location when selected
+        },
+      ),
       );
-    }
   }
 
   @override
@@ -391,6 +578,186 @@ class _ReportCaseScreenState extends State<ReportCaseScreen> {
                       ),
                     ),
                     const SizedBox(height: 24),
+                    // Floor field
+                    Text(
+                      loc?.floor ?? 'Floor',
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.black87,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Container(
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF5F7FA),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: Colors.grey[300]!,
+                          width: 1,
+                        ),
+                      ),
+                      child: TextField(
+                        controller: _floorController,
+                        decoration: InputDecoration(
+                          hintText: loc?.enterFloor ?? 'Enter floor number',
+                          hintStyle: TextStyle(color: Colors.grey[500]),
+                          border: InputBorder.none,
+                          contentPadding: const EdgeInsets.all(16),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    // Case Type Label
+                    Text(
+                      loc?.caseType ?? 'Case Type',
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.black87,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    // Case Type Dropdown
+                    Container(
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF5F7FA),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: Colors.grey[300]!,
+                          width: 1,
+                        ),
+                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: DropdownButton<String>(
+                        value: _caseType,
+                        hint: Text(
+                          loc?.selectCaseType ?? 'Select Case Type',
+                          style: TextStyle(color: Colors.grey[500]),
+                        ),
+                        isExpanded: true,
+                        underline: const SizedBox(),
+                        items: _caseTypes.map((String value) {
+                          return DropdownMenuItem<String>(
+                            value: value,
+                            child: Text(value),
+                          );
+                        }).toList(),
+                        onChanged: (String? newValue) {
+                          setState(() {
+                            _caseType = newValue;
+                          });
+                          _saveDraftData(); // Save when case type changes
+                        },
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    // Case Severity Label
+                    Text(
+                      loc?.caseSeverity ?? 'Case Severity',
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.black87,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    // Case Severity Dropdown
+                    Container(
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF5F7FA),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: Colors.grey[300]!,
+                          width: 1,
+                        ),
+                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: DropdownButton<String>(
+                        value: _caseSeverity,
+                        hint: Text(
+                          loc?.selectCaseSeverity ?? 'Select Case Severity',
+                          style: TextStyle(color: Colors.grey[500]),
+                        ),
+                        isExpanded: true,
+                        underline: const SizedBox(),
+                        items: _caseSeverities.map((String value) {
+                          return DropdownMenuItem<String>(
+                            value: value,
+                            child: Text(value),
+                          );
+                        }).toList(),
+                        onChanged: (String? newValue) {
+                          setState(() {
+                            _caseSeverity = newValue;
+                          });
+                          _saveDraftData(); // Save when case severity changes
+                        },
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    // Reporter fields (only if not logged in)
+                    if (!_isLoggedIn) ...[
+                      Text(
+                        loc?.reporterName ?? 'Reporter Name',
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.black87,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Container(
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF5F7FA),
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: Colors.grey[300]!,
+                            width: 1,
+                          ),
+                        ),
+                        child: TextField(
+                          controller: _reporterNameController,
+                          decoration: InputDecoration(
+                            hintText: loc?.pleaseEnterReporterName ?? 'Please enter reporter name',
+                            hintStyle: TextStyle(color: Colors.grey[500]),
+                            border: InputBorder.none,
+                            contentPadding: const EdgeInsets.all(16),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 24),
+                      Text(
+                        loc?.reporterPhoneNumber ?? 'Reporter Phone Number',
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.black87,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Container(
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF5F7FA),
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: Colors.grey[300]!,
+                            width: 1,
+                          ),
+                        ),
+                        child: TextField(
+                          controller: _reporterPhoneController,
+                          keyboardType: TextInputType.phone,
+                          decoration: InputDecoration(
+                            hintText: loc?.pleaseEnterReporterPhone ?? 'Please enter reporter phone number',
+                            hintStyle: TextStyle(color: Colors.grey[500]),
+                            border: InputBorder.none,
+                            contentPadding: const EdgeInsets.all(16),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 24),
+                    ],
                     // Description Label
                     Text(
                       loc?.description ?? 'Description',
@@ -447,7 +814,24 @@ class _ReportCaseScreenState extends State<ReportCaseScreen> {
                       children: [
                         Expanded(
                           child: OutlinedButton(
-                            onPressed: () => Navigator.of(context).pop(),
+                            onPressed: () async {
+                              // Clear draft data and local controllers on cancel
+                              await _clearDraftData();
+                              _descriptionController.clear();
+                              _floorController.clear();
+                              _reporterNameController.clear();
+                              _reporterPhoneController.clear();
+                              setState(() {
+                                _caseType = null;
+                                _caseSeverity = null;
+                                _hasLocation = false;
+                                _selectedPosition = null;
+                                _locationAddress = null;
+                              });
+                              if (mounted) {
+                                Navigator.of(context).pop();
+                              }
+                            },
                             style: OutlinedButton.styleFrom(
                               padding: const EdgeInsets.symmetric(vertical: 16),
                               side: BorderSide(color: Colors.grey[400]!),

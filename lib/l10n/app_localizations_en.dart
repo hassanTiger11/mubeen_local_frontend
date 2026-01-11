@@ -39,6 +39,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get forgotPassword => 'Forgot Password ?';
 
   @override
+  String get forgotPasswordTitle => 'Forgot Password';
+
+  @override
   String get signIn => 'Sign In';
 
   @override
@@ -147,11 +150,44 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reportCase => 'Report Case';
 
   @override
+  String get reportCaseWithoutLogin => 'Report Case without Login';
+
+  @override
   String get addLocation => 'Add Location';
 
   @override
   String get supportOthersWithCaseLocation =>
       'Support others with the case location';
+
+  @override
+  String get floor => 'Floor';
+
+  @override
+  String get enterFloor => 'Enter floor number';
+
+  @override
+  String get caseType => 'Case Type';
+
+  @override
+  String get selectCaseType => 'Select Case Type';
+
+  @override
+  String get caseSeverity => 'Case Severity';
+
+  @override
+  String get selectCaseSeverity => 'Select Case Severity';
+
+  @override
+  String get reporterName => 'Reporter Name';
+
+  @override
+  String get reporterPhoneNumber => 'Reporter Phone Number';
+
+  @override
+  String get pleaseEnterReporterName => 'Please enter reporter name';
+
+  @override
+  String get pleaseEnterReporterPhone => 'Please enter reporter phone number';
 
   @override
   String get description => 'Description';
@@ -178,10 +214,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get searchCase => 'Search Case';
 
   @override
-  String get registeredCases => 'Registered Cases';
+  String get registeredCases => 'My Registered Cases';
 
   @override
-  String get reportedCases => 'Reported Cases';
+  String get reportedCases => 'My Reported Cases';
 
   @override
   String get justNow => 'Just now';
@@ -217,7 +253,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get search => 'Search';
 
   @override
-  String get cases => 'Cases';
+  String get cases => 'My History';
 
   @override
   String get pleaseEnterPhoneNumber => 'Please enter your phone number';
@@ -266,6 +302,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pleaseEnterDescription => 'Please enter a description.';
+
+  @override
+  String get pleaseEnterLocation => 'Please select a location.';
+
+  @override
+  String get pleaseEnterFloor => 'Please enter floor number.';
 
   @override
   String get failedToSaveReportCase =>
@@ -424,6 +466,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get userNotFound => 'User not found.';
 
   @override
+  String get accountNotFound =>
+      'Account not found. Please check your email address.';
+
+  @override
   String get incorrectPassword => 'Incorrect password.';
 
   @override
@@ -561,4 +607,222 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get retry => 'Retry';
+
+  @override
+  String get deleteAccount => 'Delete Account';
+
+  @override
+  String get deleteAccountConfirmation =>
+      'Are you sure you want to delete your account? This action cannot be undone.';
+
+  @override
+  String get deleteAccountWarning =>
+      'All your data will be permanently deleted.';
+
+  @override
+  String get confirmDelete => 'Confirm Delete';
+
+  @override
+  String get accountDeletedSuccessfully =>
+      'Your account has been deleted successfully';
+
+  @override
+  String get failedToDeleteAccount =>
+      'Failed to delete account. Please try again.';
+
+  @override
+  String get accountCreatedSuccessfully =>
+      'Account created successfully. Please sign in.';
+
+  @override
+  String get forgotPasswordInstructions =>
+      'Enter your email address and we will send you a verification code.';
+
+  @override
+  String get passwordResetEmailSent =>
+      'Password reset email has been sent. Please check your inbox.';
+
+  @override
+  String get confirm => 'Confirm';
+
+  @override
+  String get confirmAcceptCase => 'Confirm accepting the case';
+
+  @override
+  String get confirmCancelAcceptCase => 'Confirm cancel accepting the case';
+
+  @override
+  String get cancelAcceptCaseMessage =>
+      'Do you want to cancel accepting the case?';
+
+  @override
+  String get draftStatus => 'Draft';
+
+  @override
+  String get completedStatus => 'Completed';
+
+  @override
+  String get backToLogin => 'Back to Login';
+
+  @override
+  String get unableToSendPasswordReset =>
+      'Unable to send password reset code. Please try again.';
+
+  @override
+  String get sendCode => 'Send Code';
+
+  @override
+  String get verificationCode => 'Verification Code';
+
+  @override
+  String get enterOtp => 'Enter 6-digit code';
+
+  @override
+  String get enterOtpInstructions =>
+      'Enter the 6-digit code sent to your email.';
+
+  @override
+  String get pleaseEnterOtp => 'Please enter the verification code';
+
+  @override
+  String get invalidOtp =>
+      'Invalid verification code. Please enter a valid 6-digit code.';
+
+  @override
+  String get otpExpired =>
+      'Verification code has expired. Please request a new code.';
+
+  @override
+  String get verify => 'Verify';
+
+  @override
+  String get enterNewPasswordInstructions => 'Enter your new password.';
+
+  @override
+  String get resetPassword => 'Reset Password';
+
+  @override
+  String get passwordsDoNotMatch => 'Passwords do not match.';
+
+  @override
+  String get passwordResetSuccessfully =>
+      'Password reset successfully. Please login with your new password.';
+
+  @override
+  String get unableToResetPassword =>
+      'Unable to reset password. Please try again.';
+
+  @override
+  String get back => 'Back';
+
+  @override
+  String get date => 'Date';
+
+  @override
+  String get time => 'Time';
+
+  @override
+  String get callerPhone => 'Caller Phone';
+
+  @override
+  String get caseCode => 'Case Code';
+
+  @override
+  String get mechanism => 'Mechanism';
+
+  @override
+  String get severity => 'Severity';
+
+  @override
+  String get recommendation => 'Recommendation';
+
+  @override
+  String get reasoning => 'Reasoning';
+
+  @override
+  String get name => 'Name';
+
+  @override
+  String get gender => 'Gender';
+
+  @override
+  String get nationality => 'Nationality';
+
+  @override
+  String get id => 'ID';
+
+  @override
+  String get onset => 'Onset';
+
+  @override
+  String get duration => 'Duration';
+
+  @override
+  String get associatedSymptoms => 'Associated symptoms';
+
+  @override
+  String get allergies => 'Allergies';
+
+  @override
+  String get medications => 'Medications';
+
+  @override
+  String get pastHistory => 'Past history';
+
+  @override
+  String get lastMeal => 'Last meal';
+
+  @override
+  String get events => 'Events';
+
+  @override
+  String get bloodPressure => 'BP (Sys/Dia)';
+
+  @override
+  String get heartRate => 'Heart rate';
+
+  @override
+  String get respiratoryRate => 'Respiratory rate';
+
+  @override
+  String get spo2 => 'SpO₂';
+
+  @override
+  String get temperature => 'Temperature';
+
+  @override
+  String get gcs => 'GCS';
+
+  @override
+  String get painScore => 'Pain (0-10)';
+
+  @override
+  String get generatingReport => 'Generating report...';
+
+  @override
+  String get caseSavedSuccessfully => 'Case saved successfully';
+
+  @override
+  String get establishingConnection => 'Establishing connection...';
+
+  @override
+  String get continueToFields => 'Continue';
+
+  @override
+  String get betaVersion => 'Beta version';
+
+  @override
+  String get paramedicLanguage => 'Paramedic Language';
+
+  @override
+  String get patientLanguage => 'Patient Language';
+
+  @override
+  String get selectPatientLanguage => 'Select Patient Language';
+
+  @override
+  String get pleaseSelectLanguages => 'Please select both languages';
+
+  @override
+  String get autoDetect => 'Auto Detect';
 }

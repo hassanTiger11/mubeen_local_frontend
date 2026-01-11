@@ -3,10 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../l10n/app_localizations.dart';
 import '../services/frappe_client.dart';
+import '../config/app_config.dart';
 import 'register_case_list_screen.dart';
 import 'report_case_screen.dart';
-
-const String kFrappeBaseUrl = 'http://mubeen.wowdigital.sa';
 const String _kAuthTokenKey = 'musaf_auth_token';
 const String _kUserDataKey = 'musaf_user_data';
 
@@ -42,7 +41,7 @@ class _HomeScreenState extends State<HomeScreen> {
       return;
     }
     
-    final client = FrappeClient(baseUrl: kFrappeBaseUrl)..setAuthToken(token);
+    final client = FrappeClient(baseUrl: AppConfig.frappeBaseUrl)..setAuthToken(token);
     if (userJson != null && userJson.isNotEmpty) {
       try {
         final decoded = jsonDecode(userJson);
@@ -95,71 +94,71 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context);
     return SingleChildScrollView(
-      child: Padding(
-        padding: const EdgeInsets.all(24.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const SizedBox(height: 8),
-            Text(
+                child: Padding(
+                  padding: const EdgeInsets.all(24.0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const SizedBox(height: 8),
+                      Text(
               loc?.rapidCare ?? 'RapidCare',
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: Colors.black87,
-                  ),
-            ),
-            const SizedBox(height: 8),
-            Text(
+                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w600,
+                              color: Colors.black87,
+                            ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
               loc?.paramedic ?? 'Paramedic',
-              style: Theme.of(context).textTheme.displaySmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: Colors.black87,
-                  ),
-            ),
-            const SizedBox(height: 24),
-            Row(
-              children: [
-                Expanded(
+                        style: Theme.of(context).textTheme.displaySmall?.copyWith(
+                              fontWeight: FontWeight.w700,
+                              color: Colors.black87,
+                            ),
+                      ),
+                      const SizedBox(height: 24),
+                      Row(
+                        children: [
+                          Expanded(
                   child: GestureDetector(
                     onTap: () {
                       Navigator.of(context).push(
                         MaterialPageRoute(builder: (_) => const ReportCaseScreen()),
                       );
                     },
-                    child: _buildActionCard(
-                      context,
+                            child: _buildActionCard(
+                              context,
                       title: loc?.reportCase ?? 'Report Case',
                       subtitle: loc?.rapidAlertsForTeamResponse ?? 'Rapid alerts for team response',
-                      icon: Icons.playlist_add,
-                    ),
-                  ),
+                              icon: Icons.playlist_add,
+                            ),
+                          ),
                 ),
                 if (!_loading && !_shouldHideRegisterCase) ...[
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: GestureDetector(
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: GestureDetector(
                       onTap: _shouldDisableRegisterCase
                           ? null
                           : () {
-                              Navigator.of(context).push(
+                                Navigator.of(context).push(
                                 MaterialPageRoute(builder: (_) => const RegisterCaseListScreen()),
-                              );
-                            },
+                                );
+                              },
                       child: Opacity(
                         opacity: _shouldDisableRegisterCase ? 0.5 : 1.0,
-                        child: _buildActionCard(
-                          context,
+                              child: _buildActionCard(
+                                context,
                           title: loc?.registerCase ?? 'Register Case',
                           subtitle: loc?.recordAndTrackCase ?? 'Record and track a case',
-                          icon: Icons.description_outlined,
-                        ),
-                      ),
-                    ),
+                                icon: Icons.description_outlined,
+                              ),
+                            ),
+                          ),
                   ),
                 ],
-              ],
-            ),
-          ],
+                        ],
+                      ),
+                    ],
         ),
       ),
     );

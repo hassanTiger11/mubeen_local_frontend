@@ -10,9 +10,8 @@ import '../l10n/app_localizations.dart';
 import '../models/main_chat_payload.dart';
 import '../services/frappe_client.dart';
 import '../services/realtime_client.dart';
+import '../config/app_config.dart';
 import '../utils/error_translator.dart';
-
-const String kFrappeBaseUrl = 'http://mubeen.wowdigital.sa';
 const String _kAuthTokenKey = 'musaf_auth_token';
 const String _kUserDataKey = 'musaf_user_data';
 
@@ -78,7 +77,7 @@ class _RegisterCaseScreenState extends State<RegisterCaseScreen> {
       return;
     }
 
-    final client = FrappeClient(baseUrl: kFrappeBaseUrl)..setAuthToken(token);
+    final client = FrappeClient(baseUrl: AppConfig.frappeBaseUrl)..setAuthToken(token);
     if (userJson != null && userJson.isNotEmpty) {
       try {
         final decoded = jsonDecode(userJson);
@@ -132,8 +131,8 @@ class _RegisterCaseScreenState extends State<RegisterCaseScreen> {
     final fullPath = '$tempDirPath/$fileName';
     await _audioRecorder.start(
       const RecordConfig(
-        encoder: AudioEncoder.aacLc,
-        bitRate: 128000,
+        encoder: AudioEncoder.pcm16bits,
+        bitRate: 256000,
         sampleRate: 16000,
       ),
       path: fullPath,

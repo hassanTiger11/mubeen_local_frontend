@@ -39,6 +39,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get forgotPassword => 'نسيت كلمة المرور؟';
 
   @override
+  String get forgotPasswordTitle => 'نسيت كلمة المرور';
+
+  @override
   String get signIn => 'تسجيل الدخول';
 
   @override
@@ -147,10 +150,43 @@ class AppLocalizationsAr extends AppLocalizations {
   String get reportCase => 'الإبلاغ عن حالة';
 
   @override
+  String get reportCaseWithoutLogin => 'الإبلاغ عن حالة بدون تسجيل دخول';
+
+  @override
   String get addLocation => 'إضافة موقع';
 
   @override
   String get supportOthersWithCaseLocation => 'ساعد الآخرين بموقع الحالة';
+
+  @override
+  String get floor => 'الطابق';
+
+  @override
+  String get enterFloor => 'أدخل رقم الطابق';
+
+  @override
+  String get caseType => 'نوع الحالة';
+
+  @override
+  String get selectCaseType => 'اختر نوع الحالة';
+
+  @override
+  String get caseSeverity => 'شدة الحالة';
+
+  @override
+  String get selectCaseSeverity => 'اختر شدة الحالة';
+
+  @override
+  String get reporterName => 'اسم المبلغ';
+
+  @override
+  String get reporterPhoneNumber => 'رقم هاتف المبلغ';
+
+  @override
+  String get pleaseEnterReporterName => 'يرجى إدخال اسم المبلغ';
+
+  @override
+  String get pleaseEnterReporterPhone => 'يرجى إدخال رقم هاتف المبلغ';
 
   @override
   String get description => 'الوصف';
@@ -177,10 +213,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get searchCase => 'البحث عن حالة';
 
   @override
-  String get registeredCases => 'الحالات المسجلة';
+  String get registeredCases => 'حالتي المسجلة';
 
   @override
-  String get reportedCases => 'الحالات المبلغ عنها';
+  String get reportedCases => 'حالتي المبلغ عنها';
 
   @override
   String get justNow => 'الآن';
@@ -216,7 +252,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get search => 'بحث';
 
   @override
-  String get cases => 'الحالات';
+  String get cases => 'سجلي';
 
   @override
   String get pleaseEnterPhoneNumber => 'يرجى إدخال رقم الهاتف';
@@ -237,7 +273,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get rapidAlertsForTeamResponse => 'تنبيهات سريعة لاستجابة الفريق';
 
   @override
-  String get recordAndTrackCase => 'تسجيل وتتبع حالة';
+  String get recordAndTrackCase => 'تسجيل وتتبع الحالات المبلغ عنها';
 
   @override
   String get noCasesFound => 'لم يتم العثور على حالات';
@@ -265,6 +301,12 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get pleaseEnterDescription => 'يرجى إدخال الوصف.';
+
+  @override
+  String get pleaseEnterLocation => 'يرجى اختيار الموقع.';
+
+  @override
+  String get pleaseEnterFloor => 'يرجى إدخال رقم الطابق.';
 
   @override
   String get failedToSaveReportCase =>
@@ -421,6 +463,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get userNotFound => 'المستخدم غير موجود.';
 
   @override
+  String get accountNotFound =>
+      'الحساب غير موجود. يرجى التحقق من عنوان بريدك الإلكتروني.';
+
+  @override
   String get incorrectPassword => 'كلمة المرور غير صحيحة.';
 
   @override
@@ -557,4 +603,217 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get retry => 'إعادة المحاولة';
+
+  @override
+  String get deleteAccount => 'حذف الحساب';
+
+  @override
+  String get deleteAccountConfirmation =>
+      'هل أنت متأكد من حذف حسابك؟ لا يمكن التراجع عن هذا الإجراء.';
+
+  @override
+  String get deleteAccountWarning => 'سيتم حذف جميع بياناتك بشكل دائم.';
+
+  @override
+  String get confirmDelete => 'تأكيد الحذف';
+
+  @override
+  String get accountDeletedSuccessfully => 'تم حذف حسابك بنجاح';
+
+  @override
+  String get failedToDeleteAccount => 'فشل حذف الحساب. يرجى المحاولة مرة أخرى.';
+
+  @override
+  String get accountCreatedSuccessfully =>
+      'تم إنشاء الحساب بنجاح. يرجى تسجيل الدخول.';
+
+  @override
+  String get forgotPasswordInstructions =>
+      'أدخل عنوان بريدك الإلكتروني وسنرسل لك رمز التحقق.';
+
+  @override
+  String get passwordResetEmailSent =>
+      'تم إرسال بريد إعادة تعيين كلمة المرور. يرجى التحقق من صندوق الوارد.';
+
+  @override
+  String get confirm => 'تأكيد';
+
+  @override
+  String get confirmAcceptCase => 'تأكيد قبول الحالة';
+
+  @override
+  String get confirmCancelAcceptCase => 'تأكيد إلغاء قبول الحالة';
+
+  @override
+  String get cancelAcceptCaseMessage => 'هل تريد إلغاء قبول الحالة؟';
+
+  @override
+  String get draftStatus => 'مسودة';
+
+  @override
+  String get completedStatus => 'مكتملة';
+
+  @override
+  String get backToLogin => 'العودة لتسجيل الدخول';
+
+  @override
+  String get unableToSendPasswordReset =>
+      'تعذر إرسال رمز إعادة تعيين كلمة المرور. يرجى المحاولة مرة أخرى.';
+
+  @override
+  String get sendCode => 'إرسال الرمز';
+
+  @override
+  String get verificationCode => 'رمز التحقق';
+
+  @override
+  String get enterOtp => 'أدخل الرمز المكون من 6 أرقام';
+
+  @override
+  String get enterOtpInstructions =>
+      'أدخل الرمز المكون من 6 أرقام المرسل إلى بريدك الإلكتروني.';
+
+  @override
+  String get pleaseEnterOtp => 'يرجى إدخال رمز التحقق';
+
+  @override
+  String get invalidOtp =>
+      'رمز التحقق غير صحيح. يرجى إدخال رمز صحيح مكون من 6 أرقام.';
+
+  @override
+  String get otpExpired => 'انتهت صلاحية رمز التحقق. يرجى طلب رمز جديد.';
+
+  @override
+  String get verify => 'التحقق';
+
+  @override
+  String get enterNewPasswordInstructions => 'أدخل كلمة المرور الجديدة.';
+
+  @override
+  String get resetPassword => 'إعادة تعيين كلمة المرور';
+
+  @override
+  String get passwordsDoNotMatch => 'كلمات المرور غير متطابقة.';
+
+  @override
+  String get passwordResetSuccessfully =>
+      'تم إعادة تعيين كلمة المرور بنجاح. يرجى تسجيل الدخول بكلمة المرور الجديدة.';
+
+  @override
+  String get unableToResetPassword =>
+      'تعذر إعادة تعيين كلمة المرور. يرجى المحاولة مرة أخرى.';
+
+  @override
+  String get back => 'رجوع';
+
+  @override
+  String get date => 'التاريخ';
+
+  @override
+  String get time => 'الوقت';
+
+  @override
+  String get callerPhone => 'رقم المتصل';
+
+  @override
+  String get caseCode => 'رقم الحالة';
+
+  @override
+  String get mechanism => 'آلية الإصابة';
+
+  @override
+  String get severity => 'شدة الحالة';
+
+  @override
+  String get recommendation => 'التوصية';
+
+  @override
+  String get reasoning => 'المبررات';
+
+  @override
+  String get name => 'الاسم';
+
+  @override
+  String get gender => 'الجنس';
+
+  @override
+  String get nationality => 'الجنسية';
+
+  @override
+  String get id => 'الهوية';
+
+  @override
+  String get onset => 'بداية الشكوى';
+
+  @override
+  String get duration => 'المدة';
+
+  @override
+  String get associatedSymptoms => 'الأعراض المصاحبة';
+
+  @override
+  String get allergies => 'الحساسية';
+
+  @override
+  String get medications => 'الأدوية';
+
+  @override
+  String get pastHistory => 'التاريخ المرضي';
+
+  @override
+  String get lastMeal => 'آخر وجبة';
+
+  @override
+  String get events => 'الأحداث';
+
+  @override
+  String get bloodPressure => 'ضغط الدم (انقباضي/انبساطي)';
+
+  @override
+  String get heartRate => 'معدل النبض';
+
+  @override
+  String get respiratoryRate => 'معدل التنفس';
+
+  @override
+  String get spo2 => 'نسبة الأكسجين';
+
+  @override
+  String get temperature => 'درجة الحرارة';
+
+  @override
+  String get gcs => 'مقياس غلاسكو (GCS)';
+
+  @override
+  String get painScore => 'شدة الألم (0-10)';
+
+  @override
+  String get generatingReport => 'جاري إنشاء التقرير...';
+
+  @override
+  String get caseSavedSuccessfully => 'تم حفظ الحالة بنجاح';
+
+  @override
+  String get establishingConnection => 'جاري إنشاء الاتصال...';
+
+  @override
+  String get continueToFields => 'متابعة';
+
+  @override
+  String get betaVersion => 'نسخة تجريبية';
+
+  @override
+  String get paramedicLanguage => 'لغة المسعف';
+
+  @override
+  String get patientLanguage => 'لغة المصاب';
+
+  @override
+  String get selectPatientLanguage => 'اختر لغة المصاب';
+
+  @override
+  String get pleaseSelectLanguages => 'يرجى اختيار اللغتين';
+
+  @override
+  String get autoDetect => 'كشف تلقائي';
 }

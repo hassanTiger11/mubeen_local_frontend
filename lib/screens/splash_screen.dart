@@ -1,8 +1,14 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../services/frappe_client.dart';
 import 'main_screen.dart';
 import 'login_screen.dart';
+import '../config/app_config.dart';
+const String _kAuthTokenKey = 'musaf_auth_token';
+const String _kUserDataKey = 'musaf_user_data';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -34,15 +40,48 @@ class _SplashScreenState extends State<SplashScreen> {
   Future<void> _decideNext() async {
     await Future.delayed(const Duration(seconds: 3));
     final prefs = await SharedPreferences.getInstance();
-    final token = prefs.getString('musaf_auth_token');
+    final token = prefs.getString(_kAuthTokenKey);
+    final userJson = prefs.getString(_kUserDataKey);
 
     if (!mounted) return;
 
-    if (token != null && token.isNotEmpty) {
+    // If no token, go to login
+    if (token == null || token.isEmpty) {
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(builder: (_) => const LoginScreen()),
+      );
+      return;
+    }
+
+    // Verify token validity by trying to fetch user profile
+    try {
+      final client = FrappeClient(baseUrl: AppConfig.frappeBaseUrl)..setAuthToken(token);
+      
+      if (userJson != null && userJson.isNotEmpty) {
+        try {
+          final decoded = jsonDecode(userJson);
+          if (decoded is Map<String, dynamic>) {
+            client.setCurrentUser(decoded);
+          }
+        } catch (_) {
+          // Ignore JSON decode errors
+        }
+      }
+
+      // Try to fetch profile to verify token
+      await client.fetchProfile();
+      
+      // Token is valid, proceed to main screen
+      if (!mounted) return;
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(builder: (_) => const MainScreen()),
       );
-    } else {
+    } catch (e) {
+      // Token is invalid or expired, clear it and go to login
+      await prefs.remove(_kAuthTokenKey);
+      await prefs.remove(_kUserDataKey);
+      
+      if (!mounted) return;
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(builder: (_) => const LoginScreen()),
       );

@@ -5,8 +5,7 @@ import '../services/frappe_client.dart';
 import '../main.dart';
 import '../utils/error_translator.dart';
 import 'login_screen.dart';
-
-const String kFrappeBaseUrl = 'http://mubeen.wowdigital.sa';
+import '../config/app_config.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -39,7 +38,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   @override
   void initState() {
     super.initState();
-    _frappeClient = FrappeClient(baseUrl: kFrappeBaseUrl);
+    _frappeClient = FrappeClient(baseUrl: AppConfig.frappeBaseUrl);
   }
 
 
@@ -97,7 +96,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(result['message'] as String? ?? loc.welcome(userName)),
+          content: Text(loc.accountCreatedSuccessfully),
           behavior: SnackBarBehavior.floating,
           backgroundColor: const Color(0xFF8EC9E4),
         ),

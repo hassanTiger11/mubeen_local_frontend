@@ -4,7 +4,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
-import 'package:image_picker/image_picker.dart';
+// import 'package:image_picker/image_picker.dart'; // Hidden for now
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../l10n/app_localizations.dart';
@@ -12,22 +12,25 @@ import '../models/main_chat_payload.dart';
 import '../services/frappe_client.dart';
 import '../services/realtime_client.dart';
 import '../utils/error_translator.dart';
+import '../config/app_config.dart';
+import 'register_case_start_screen.dart';
 // No longer need to import home_screen
-import 'history_screen.dart';
-import 'settings_screen.dart';
-
-const String kFrappeBaseUrl = 'http://mubeen.wowdigital.sa';
 const String _kAuthTokenKey = 'musaf_auth_token';
 const String _kUserDataKey = 'musaf_user_data';
+String _draftMainChatKeyForReportCase(String reportCaseName) => 'draft_main_chat_name_$reportCaseName';
 
 class RegisterCaseFieldsScreen extends StatefulWidget {
   final List<TranscriptEntry> transcripts;
   final MainChatPayload formDraft;
+  final String? mainChatName;
+  final bool backToStartOnPop;
 
   const RegisterCaseFieldsScreen({
     super.key,
     required this.transcripts,
     required this.formDraft,
+    this.mainChatName,
+    this.backToStartOnPop = false,
   });
 
   @override
@@ -38,6 +41,13 @@ class _RegisterCaseFieldsScreenState extends State<RegisterCaseFieldsScreen> {
   FrappeClient? _frappeClient;
   bool _isSaving = false;
   String? _lastError;
+  bool _isGeneratingReport = false;
+  String? _reportGenError;
+  String? _mainChatName;
+  bool _isHandlingBack = false;
+  static const List<String> _severityOptions = ['ECHO', 'DELTA', 'BRAVO', 'CHARLIE', 'ALPHA'];
+  static const List<String> _genderOptions = ['Male', 'Female'];
+  static const List<String> _recommendationOptions = ['Transfer to hospital', 'Treat on site'];
   int _selectedTab = 0; // 0: Case Details, 1: Medical Report, 2: Audio Transcript
   Map<String, bool> _expandedSections = {
     'scene_details': true,
@@ -48,7 +58,10 @@ class _RegisterCaseFieldsScreenState extends State<RegisterCaseFieldsScreen> {
     'exam_findings': false,
     'interventions': false,
   };
-  int _selectedIndex = 0;
+  
+  // Editing mode
+  bool _isEditing = false;
+  late MainChatPayload _editableFormDraft;
   
   // Report case data
   double? _reportCaseLatitude;
@@ -56,14 +69,33 @@ class _RegisterCaseFieldsScreenState extends State<RegisterCaseFieldsScreen> {
   String? _reportCaseDate;
   String? _reportCaseTime;
   bool _loadingReportCase = false;
+  String? _reportCaseDescription;
+  String? _reportCaseName; // Case Code
+  String? _reportCaseType;
+  String? _reportCaseSeverity;
+  String? _reportCaseCallerPhone;
   
-  // ID Image
+  // ID Image - hidden for now
   File? _idImage;
-  final ImagePicker _imagePicker = ImagePicker();
+  // final ImagePicker _imagePicker = ImagePicker();
 
   @override
   void initState() {
     super.initState();
+    // Create editable copy of formDraft
+    final data = widget.formDraft.toJson();
+    _editableFormDraft = MainChatPayload.fromPartial(data);
+    // Ensure date, time, and location are preserved from formDraft
+    if (widget.formDraft.date != null && widget.formDraft.date!.isNotEmpty) {
+      _editableFormDraft.date = widget.formDraft.date;
+    }
+    if (widget.formDraft.time != null && widget.formDraft.time!.isNotEmpty) {
+      _editableFormDraft.time = widget.formDraft.time;
+    }
+    if (widget.formDraft.location != null && widget.formDraft.location!.isNotEmpty) {
+      _editableFormDraft.location = widget.formDraft.location;
+    }
+    _mainChatName = widget.mainChatName;
     _initFrappeClient();
   }
 
@@ -76,7 +108,7 @@ class _RegisterCaseFieldsScreenState extends State<RegisterCaseFieldsScreen> {
       return;
     }
 
-    final client = FrappeClient(baseUrl: kFrappeBaseUrl)..setAuthToken(token);
+    final client = FrappeClient(baseUrl: AppConfig.frappeBaseUrl)..setAuthToken(token);
     if (userJson != null && userJson.isNotEmpty) {
       try {
         final decoded = jsonDecode(userJson);
@@ -95,6 +127,291 @@ class _RegisterCaseFieldsScreenState extends State<RegisterCaseFieldsScreen> {
     
     // Load report case data after client is ready
     _loadReportCaseData();
+
+    // If we already have a main chat name, attempt to load existing draft values.
+    if (_mainChatName != null && _mainChatName!.isNotEmpty) {
+      await _loadExistingMainChatDraft(_mainChatName!);
+    }
+
+    // Generate medical report from conversation after client is ready
+    _generateMedicalReportFromConversation();
+  }
+
+  Future<void> _loadExistingMainChatDraft(String name) async {
+    final client = _frappeClient;
+    if (client == null) return;
+    try {
+      final data = await client.getMainChatByName(name);
+      _editableFormDraft.mergePartial(data);
+      // Keep report_case if present in the saved draft
+      final rc = data['report_case'];
+      if (rc is String && rc.isNotEmpty) {
+        _editableFormDraft.reportCase = rc;
+      }
+    } catch (e) {
+      // Non-fatal: continue without blocking UI.
+      debugPrint('Failed to load existing main chat draft: $e');
+    }
+  }
+
+  Future<String?> _ensureDraftMainChat() async {
+    final client = _frappeClient;
+    final reportCaseName = widget.formDraft.reportCase;
+    if (client == null) return null;
+    if (reportCaseName == null || reportCaseName.isEmpty) return null;
+
+    // Prefer state value
+    if (_mainChatName != null && _mainChatName!.isNotEmpty) return _mainChatName;
+
+    // Try SharedPreferences mapping
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final cached = prefs.getString(_draftMainChatKeyForReportCase(reportCaseName));
+      if (cached != null && cached.isNotEmpty) {
+        _mainChatName = cached;
+        return cached;
+      }
+    } catch (_) {
+      // ignore
+    }
+
+    // Create empty draft record linked to report_case
+    try {
+      final currentUser = client.currentUser;
+      final nameValue = currentUser?['name'];
+      final registerBy = nameValue is String ? nameValue : null;
+
+      final payload = <String, dynamic>{
+        'report_case': reportCaseName,
+        'status': 'Draft',
+      };
+      if (registerBy != null && registerBy.isNotEmpty) {
+        payload['register_by'] = registerBy;
+      }
+
+      final resp = await client.saveMobileMainChat(payload);
+      final name = (resp['name'] as String?)?.trim();
+      if (name != null && name.isNotEmpty) {
+        _mainChatName = name;
+        try {
+          final prefs = await SharedPreferences.getInstance();
+          await prefs.setString(_draftMainChatKeyForReportCase(reportCaseName), name);
+        } catch (_) {
+          // ignore
+        }
+        return name;
+      }
+    } catch (e) {
+      debugPrint('Failed to create draft main chat: $e');
+    }
+
+    return null;
+  }
+
+  Map<String, dynamic> _buildAudioTranscriptForSave() {
+    if (widget.transcripts.isEmpty) return {};
+    final buffer = StringBuffer();
+    for (final entry in widget.transcripts) {
+      final speakerName = entry.speaker == 'paramedic'
+          ? 'Paramedic'
+          : entry.speaker == 'patient'
+              ? 'Patient'
+              : entry.speaker == 'assistant'
+                  ? 'Assistant'
+                  : entry.speaker;
+
+      buffer.writeln('$speakerName:');
+      buffer.writeln(entry.text);
+      if (entry.translated != null && entry.translated!.isNotEmpty) {
+        buffer.writeln(entry.translated);
+      }
+      buffer.writeln();
+    }
+    return {'audio_transcript': buffer.toString().trim()};
+  }
+
+  Future<String?> _saveMainChatDraft({required String status}) async {
+    final client = _frappeClient;
+    if (client == null) return null;
+
+    // Ensure report_case is set
+    if (widget.formDraft.reportCase != null && widget.formDraft.reportCase!.isNotEmpty) {
+      _editableFormDraft.reportCase = widget.formDraft.reportCase;
+    }
+
+    // Set register_by from current user
+    final currentUser = client.currentUser;
+    if (currentUser != null && currentUser['name'] != null) {
+      _editableFormDraft.registerBy = currentUser['name'] as String;
+    }
+
+    // Ensure date/time/location from report case if available
+    if (_reportCaseDate != null && _reportCaseDate!.isNotEmpty) {
+      _editableFormDraft.date = _reportCaseDate;
+    }
+    if (_reportCaseTime != null && _reportCaseTime!.isNotEmpty) {
+      _editableFormDraft.time = _reportCaseTime;
+    }
+    if (_reportCaseLatitude != null && _reportCaseLongitude != null) {
+      _editableFormDraft.location =
+          '${_reportCaseLatitude!.toStringAsFixed(6)}, ${_reportCaseLongitude!.toStringAsFixed(6)}';
+    }
+
+    final data = <String, dynamic>{..._editableFormDraft.toJson()};
+    data.addAll(_buildAudioTranscriptForSave());
+    data['status'] = status;
+
+    final draftName = await _ensureDraftMainChat();
+    if (draftName != null && draftName.isNotEmpty) {
+      data['name'] = draftName;
+    }
+
+    final resp = await client.saveMobileMainChat(data);
+    final savedName = (resp['name'] as String?)?.trim();
+    if (savedName != null && savedName.isNotEmpty) {
+      _mainChatName = savedName;
+      final reportCaseName = widget.formDraft.reportCase;
+      if (reportCaseName != null && reportCaseName.isNotEmpty) {
+        try {
+          final prefs = await SharedPreferences.getInstance();
+          await prefs.setString(_draftMainChatKeyForReportCase(reportCaseName), savedName);
+        } catch (_) {
+          // ignore
+        }
+      }
+      return savedName;
+    }
+    return draftName;
+  }
+
+  Future<void> _generateMedicalReportFromConversation() async {
+    if (_isGeneratingReport) return;
+    final client = _frappeClient;
+    if (client == null) return;
+    if (widget.transcripts.isEmpty) return;
+
+    setState(() {
+      _isGeneratingReport = true;
+      _reportGenError = null;
+    });
+
+    // Build conversation text: each line per turn, speaker then content (preferring translation).
+    final buffer = StringBuffer();
+    for (final entry in widget.transcripts) {
+      final speaker = entry.speaker;
+      final text = entry.text.trim();
+      final line = '$speaker: $text';
+      buffer.writeln(line);
+    }
+    final conversationText = buffer.toString().trim();
+    if (conversationText.isEmpty) {
+      setState(() {
+        _isGeneratingReport = false;
+      });
+      return;
+    }
+
+    try {
+      final report = await client.extractMedicalReportFromConversation(
+        conversationText: conversationText,
+      );
+
+      // Response shape: { message: { status, report: { ...nested } } }
+      final root = report['message'] ?? report;
+      final reportData = root is Map<String, dynamic> ? (root['report'] ?? root) : report;
+      Map<String, dynamic>? mapOf(String key) {
+        final v = reportData is Map<String, dynamic> ? reportData[key] : null;
+        return v is Map<String, dynamic> ? v : null;
+      }
+      String? strOf(Map<String, dynamic>? map, String key) {
+        if (map == null) return null;
+        final v = map[key];
+        if (v == null) return null;
+        final s = v.toString().trim();
+        return s.isEmpty ? null : s;
+      }
+      String? listJoin(Map<String, dynamic>? map, String key) {
+        final v = map?[key];
+        if (v is List) {
+          return v.map((e) => e.toString().trim()).where((e) => e.isNotEmpty).join('، ');
+        }
+        return null;
+      }
+
+      final severityBlock = mapOf('severity_and_action');
+      final patientInfo = mapOf('patient_info');
+      final history = mapOf('history_sample');
+      final vitals = mapOf('vitals');
+
+      // Helper to set editable fields safely
+      String? getStr(String key) {
+        final v = reportData is Map<String, dynamic> ? reportData[key] : null;
+        if (v == null) return null;
+        final s = v.toString().trim();
+        return s.isEmpty ? null : s;
+      }
+
+      void setField(void Function(String) apply, String? value) {
+        if (value != null && value.isNotEmpty) {
+          apply(value);
+        }
+      }
+
+      setState(() {
+        // Top-level
+        setField((v) => _editableFormDraft.chiefComplaint = v, getStr('chief_complaint'));
+        setField((v) => _editableFormDraft.report = v, getStr('report'));
+        // Severity
+        setField((v) => _editableFormDraft.severity = v, strOf(severityBlock, 'severity'));
+        setField((v) => _editableFormDraft.recommendation = v, strOf(severityBlock, 'recommendation'));
+        setField((v) => _editableFormDraft.report = v, strOf(severityBlock, 'reasoning') ?? getStr('report'));
+        // Patient info
+        setField((v) => _editableFormDraft.name1 = v, strOf(patientInfo, 'name'));
+        setField((v) => _editableFormDraft.gender = v, strOf(patientInfo, 'gender'));
+        setField((v) => _editableFormDraft.age = v, strOf(patientInfo, 'age'));
+        setField((v) => _editableFormDraft.nationality = v, strOf(patientInfo, 'nationality'));
+        setField((v) => _editableFormDraft.nationalId = v, strOf(patientInfo, 'id'));
+        // History
+        setField((v) => _editableFormDraft.onset = v, strOf(history, 'onset'));
+        setField((v) => _editableFormDraft.duration = v, strOf(history, 'duration'));
+        setField((v) => _editableFormDraft.associatedSx = v, strOf(history, 'associated_symptoms'));
+        setField((v) => _editableFormDraft.allergies = v, strOf(history, 'allergies'));
+        setField((v) => _editableFormDraft.medications = v, strOf(history, 'medications'));
+        setField((v) => _editableFormDraft.pastHistory = v, strOf(history, 'past_history'));
+        setField((v) => _editableFormDraft.lastMeal = v, strOf(history, 'last_meal'));
+        setField((v) => _editableFormDraft.events = v, strOf(history, 'events'));
+        // Vitals
+        setField((v) => _editableFormDraft.bloodPressure = v, strOf(vitals, 'blood_pressure'));
+        setField((v) => _editableFormDraft.heartRate = v, strOf(vitals, 'heart_rate'));
+        setField((v) => _editableFormDraft.respiratoryRate = v, strOf(vitals, 'resp_rate'));
+        setField((v) => _editableFormDraft.spo2 = v, strOf(vitals, 'spo2'));
+        setField((v) => _editableFormDraft.temperature = v, strOf(vitals, 'temperature'));
+        setField((v) => _editableFormDraft.gcs = v, strOf(vitals, 'gcs'));
+        setField((v) => _editableFormDraft.pain = v, strOf(vitals, 'pain'));
+        // Exam / interventions
+        setField((v) => _editableFormDraft.exam = v, getStr('exam_findings'));
+        setField((v) => _editableFormDraft.interventions = v, getStr('interventions'));
+        setField((v) => _editableFormDraft.interventions = v,
+            listJoin(reportData is Map<String, dynamic> ? reportData : null, 'interventions'));
+      });
+
+      // Save generated fields immediately to the same draft record (so it's not lost if user exits)
+      await _saveMainChatDraft(status: 'Draft');
+    } on FrappeAuthException catch (e) {
+      setState(() {
+        _reportGenError = e.message;
+      });
+    } catch (e) {
+      setState(() {
+        _reportGenError = e.toString();
+      });
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isGeneratingReport = false;
+        });
+      }
+    }
   }
 
   Future<void> _loadReportCaseData() async {
@@ -113,35 +430,70 @@ class _RegisterCaseFieldsScreenState extends State<RegisterCaseFieldsScreen> {
     });
 
     try {
-      final cases = await client.getReportCases();
-      final reportCase = cases.firstWhere(
-        (case_) => case_['name'] == reportCaseId,
-        orElse: () => <String, dynamic>{},
-      );
+      // Use getReportCaseByName to get the specific report case regardless of status
+      final reportCase = await client.getReportCaseByName(reportCaseId);
 
       if (reportCase.isNotEmpty) {
         final latitude = (reportCase['latitude'] as num?)?.toDouble();
         final longitude = (reportCase['longitude'] as num?)?.toDouble();
         final creation = reportCase['creation'] as String?;
-        
+        final description = reportCase['description'] as String?;
+        final name = reportCase['name'] as String?;
+        final caseType = reportCase['case_type'] as String?;
+        final caseSeverity = reportCase['case_severity'] as String?;
+        final reporterPhone = reportCase['reporter_phone'] as String?;
+
         if (latitude != null && longitude != null) {
           setState(() {
             _reportCaseLatitude = latitude;
             _reportCaseLongitude = longitude;
           });
         }
-        
+
         if (creation != null) {
           try {
             final dateTime = DateTime.parse(creation);
+            final dateStr =
+                '${dateTime.year}-${dateTime.month.toString().padLeft(2, '0')}-${dateTime.day.toString().padLeft(2, '0')}';
+            final timeStr =
+                '${dateTime.hour.toString().padLeft(2, '0')}:${dateTime.minute.toString().padLeft(2, '0')}';
             setState(() {
-              _reportCaseDate = '${dateTime.year}-${dateTime.month.toString().padLeft(2, '0')}-${dateTime.day.toString().padLeft(2, '0')}';
-              _reportCaseTime = '${dateTime.hour.toString().padLeft(2, '0')}:${dateTime.minute.toString().padLeft(2, '0')}';
+              _reportCaseDate = dateStr;
+              _reportCaseTime = timeStr;
             });
+            // Also update editableFormDraft with date and time from report case
+            _editableFormDraft.date = dateStr;
+            _editableFormDraft.time = timeStr;
           } catch (_) {
             // Ignore date parsing errors
           }
         }
+
+        // Use Report Case description as default chief complaint if available
+        if (description != null && description.isNotEmpty) {
+          setState(() {
+            _reportCaseDescription = description;
+          });
+          if (_editableFormDraft.chiefComplaint == null ||
+              _editableFormDraft.chiefComplaint!.isEmpty) {
+            _editableFormDraft.chiefComplaint = description;
+          }
+        }
+
+        // Store other report case fields
+        setState(() {
+          _reportCaseName = name;
+          _reportCaseType = caseType;
+          _reportCaseSeverity = caseSeverity;
+          _reportCaseCallerPhone = reporterPhone;
+        });
+        
+        // Debug: Print values to verify
+        debugPrint('Report Case Data Loaded:');
+        debugPrint('  Name: $name');
+        debugPrint('  Case Type: $caseType');
+        debugPrint('  Case Severity: $caseSeverity');
+        debugPrint('  Reporter Phone: $reporterPhone');
       }
     } catch (e) {
       // Ignore errors, just don't show map
@@ -154,29 +506,35 @@ class _RegisterCaseFieldsScreenState extends State<RegisterCaseFieldsScreen> {
     }
   }
 
-  Future<void> _pickIdImage() async {
-    try {
-      final XFile? pickedFile = await _imagePicker.pickImage(
-        source: ImageSource.camera,
-        imageQuality: 85,
-      );
-      
-      if (pickedFile != null) {
-        setState(() {
-          _idImage = File(pickedFile.path);
-        });
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error picking image: $e'),
-            backgroundColor: Colors.red,
-          ),
-        );
-      }
-    }
-  }
+  // ID Image picker - hidden for now
+  // Future<void> _pickIdImage() async {
+  //   if (!mounted) return;
+  //   
+  //   try {
+  //     final XFile? pickedFile = await _imagePicker.pickImage(
+  //       source: ImageSource.camera,
+  //       maxWidth: 800,
+  //       maxHeight: 800,
+  //       imageQuality: 85,
+  //     );
+  //     
+  //     if (!mounted) return;
+  //     
+  //     if (pickedFile != null) {
+  //       setState(() {
+  //         _idImage = File(pickedFile.path);
+  //       });
+  //     }
+  //   } catch (e) {
+  //     if (!mounted) return;
+  //     ScaffoldMessenger.of(context).showSnackBar(
+  //       SnackBar(
+  //         content: Text('Error picking image: $e'),
+  //         backgroundColor: Colors.red,
+  //       ),
+  //     );
+  //   }
+  // }
 
   Future<void> _handleSaveCase() async {
     final client = _frappeClient;
@@ -196,51 +554,148 @@ class _RegisterCaseFieldsScreenState extends State<RegisterCaseFieldsScreen> {
       // Set register_by from current user
       final currentUser = client.currentUser;
       if (currentUser != null && currentUser['name'] != null) {
-        widget.formDraft.registerBy = currentUser['name'] as String;
+        _editableFormDraft.registerBy = currentUser['name'] as String;
       }
       
-      final data = widget.formDraft.toJson();
-      
-      // Add audio transcript
-      if (widget.transcripts.isNotEmpty) {
-        final transcriptList = widget.transcripts.map((entry) => {
-          'speaker': entry.speaker,
-          'text': entry.text,
-          if (entry.translated != null) 'translated': entry.translated,
-        }).toList();
-        data['audio_transcript'] = jsonEncode(transcriptList);
+      // Ensure report_case is set from formDraft if available
+      if (widget.formDraft.reportCase != null && widget.formDraft.reportCase!.isNotEmpty) {
+        _editableFormDraft.reportCase = widget.formDraft.reportCase;
       }
       
-      // Add ID image if available
-      if (_idImage != null) {
-        try {
-          final imageBytes = await _idImage!.readAsBytes();
-          final base64Image = base64Encode(imageBytes);
-          data['id_image_data'] = base64Image;
-          data['id_image_filename'] = 'id_image_${DateTime.now().millisecondsSinceEpoch}.jpg';
-        } catch (e) {
-          // Ignore image encoding errors
+      // Ensure date and time are set from report case if available
+      if (_reportCaseDate != null && _reportCaseDate!.isNotEmpty) {
+        _editableFormDraft.date = _reportCaseDate;
+      }
+      if (_reportCaseTime != null && _reportCaseTime!.isNotEmpty) {
+        _editableFormDraft.time = _reportCaseTime;
+      }
+      
+      // Ensure location is set - prioritize coordinates from report case
+      if (_reportCaseLatitude != null && _reportCaseLongitude != null) {
+        // Save coordinates in location field as "latitude, longitude"
+        _editableFormDraft.location = '${_reportCaseLatitude!.toStringAsFixed(6)}, ${_reportCaseLongitude!.toStringAsFixed(6)}';
+      } else if (_editableFormDraft.location == null || _editableFormDraft.location!.isEmpty) {
+        // Fallback to location from formDraft if coordinates not available
+        if (widget.formDraft.location != null && widget.formDraft.location!.isNotEmpty) {
+          _editableFormDraft.location = widget.formDraft.location;
         }
       }
       
-      final response = await client.saveMobileMainChat(data);
+      // Also ensure date and time from formDraft if not set from report case
+      if ((_editableFormDraft.date == null || _editableFormDraft.date!.isEmpty) && 
+          widget.formDraft.date != null && widget.formDraft.date!.isNotEmpty) {
+        _editableFormDraft.date = widget.formDraft.date;
+      }
+      if ((_editableFormDraft.time == null || _editableFormDraft.time!.isEmpty) && 
+          widget.formDraft.time != null && widget.formDraft.time!.isNotEmpty) {
+        _editableFormDraft.time = widget.formDraft.time;
+      }
+      
+      // Use editable form draft for saving
+      final editableData = <String, dynamic>{..._editableFormDraft.toJson()};
+
+      // Ensure we update the existing draft record and mark it completed
+      final draftName = await _ensureDraftMainChat();
+      if (draftName != null && draftName.isNotEmpty) {
+        editableData['name'] = draftName;
+      }
+      editableData['status'] = 'Completed';
+      
+      // Add audio transcript - format as readable text
+      if (widget.transcripts.isNotEmpty) {
+        final buffer = StringBuffer();
+        for (final entry in widget.transcripts) {
+          // Capitalize speaker name
+          final speakerName = entry.speaker == 'paramedic' 
+              ? 'Paramedic' 
+              : entry.speaker == 'patient' 
+                  ? 'Patient' 
+                  : entry.speaker == 'assistant'
+                      ? 'Assistant'
+                      : entry.speaker;
+          
+          buffer.writeln('$speakerName:');
+          buffer.writeln(entry.text);
+          if (entry.translated != null && entry.translated!.isNotEmpty) {
+            buffer.writeln(entry.translated);
+          }
+          buffer.writeln(); // Empty line between entries
+        }
+        editableData['audio_transcript'] = buffer.toString().trim();
+      }
+      
+      // Save case (Completed)
+      final response = await client.saveMobileMainChat(editableData);
       final name = (response['name'] as String?) ?? '';
+      if (name.isNotEmpty) {
+        _mainChatName = name;
+      }
+      
+      // Update report case status to "تمت المعالجة" after saving
+      if (widget.formDraft.reportCase != null && widget.formDraft.reportCase!.isNotEmpty) {
+        try {
+          await client.updateReportCaseStatus(
+            reportCaseName: widget.formDraft.reportCase!,
+            status: 'تمت المعالجة',
+          );
+        } catch (e) {
+          debugPrint('Error updating report case status to Completed: $e');
+          // Don't fail the whole save if status update fails
+        }
+      }
+
+      // Clear local draft mapping after successful completion
+      final reportCaseName = widget.formDraft.reportCase;
+      if (reportCaseName != null && reportCaseName.isNotEmpty) {
+        try {
+          final prefs = await SharedPreferences.getInstance();
+          await prefs.remove(_draftMainChatKeyForReportCase(reportCaseName));
+        } catch (_) {
+          // ignore
+        }
+      }
+      
+      // Save ID image separately after case is saved (like Settings screen)
+      if (_idImage != null && name.isNotEmpty) {
+        try {
+          final imageBytes = await _idImage!.readAsBytes();
+          // Check image size (limit to 2MB to avoid server issues)
+          if (imageBytes.length > 2 * 1024 * 1024) {
+            if (mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: const Text('صورة الهوية كبيرة جداً. يرجى اختيار صورة أصغر من 2 ميجابايت.'),
+                  backgroundColor: Colors.orange,
+                ),
+              );
+            }
+          } else {
+            final base64Image = base64Encode(imageBytes);
+            final filename = 'id_image_${DateTime.now().millisecondsSinceEpoch}.jpg';
+            await client.updateMainChatIdImage(
+              mainChatName: name,
+              filename: filename,
+              base64Data: base64Image,
+            );
+          }
+        } catch (e) {
+          debugPrint('Error uploading ID image: $e');
+          // Don't fail the whole save if image upload fails
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text('تم حفظ الحالة لكن فشل رفع صورة الهوية: $e'),
+                backgroundColor: Colors.orange,
+              ),
+            );
+          }
+        }
+      }
 
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            name.isNotEmpty ? 'تم حفظ الحالة برقم $name.' : 'تم حفظ الحالة بنجاح.',
-          ),
-          behavior: SnackBarBehavior.floating,
-          backgroundColor: const Color(0xFF8EC9E4),
-        ),
-      );
-
-      // Navigate back to home
-      if (mounted) {
-        Navigator.of(context).popUntil((route) => route.isFirst);
-      }
+      
+      // Show success dialog like report_case_screen
+      _showSuccessDialog(name);
     } on FrappeAuthException catch (e) {
       if (!mounted) return;
       final loc = AppLocalizations.of(context);
@@ -249,8 +704,12 @@ class _RegisterCaseFieldsScreenState extends State<RegisterCaseFieldsScreen> {
       });
     } catch (e) {
       if (!mounted) return;
+      final loc = AppLocalizations.of(context);
+      // Show actual error message for debugging, or fallback to generic message
+      final errorMessage = e.toString();
+      debugPrint('Error saving case: $errorMessage');
       setState(() {
-        _lastError = 'فشل حفظ الحالة. حاول مرة أخرى.';
+        _lastError = loc?.unableToSaveCase ?? 'فشل حفظ الحالة. حاول مرة أخرى.';
       });
     } finally {
       if (mounted) {
@@ -261,12 +720,104 @@ class _RegisterCaseFieldsScreenState extends State<RegisterCaseFieldsScreen> {
     }
   }
 
+  void _showSuccessDialog(String caseName) {
+    final loc = AppLocalizations.of(context);
+    final message = loc?.caseSavedSuccessfully ?? 'Case saved successfully';
+    
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      barrierColor: Colors.black.withOpacity(0.5),
+      builder: (BuildContext context) {
+        return Dialog(
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          child: Container(
+            padding: const EdgeInsets.all(32),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(24),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 80,
+                  height: 80,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF9FD18C),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.check,
+                    color: Colors.white,
+                    size: 50,
+                  ),
+                ),
+                const SizedBox(height: 24),
+                Text(
+                  message,
+                  style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.black87,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+
+    // Auto close after 2 seconds
+    Future.delayed(const Duration(seconds: 2), () {
+      if (mounted) {
+        Navigator.of(context).pop(); // Close dialog
+        // Navigate back to home after dialog closes
+        Navigator.of(context).popUntil((route) => route.isFirst);
+      }
+    });
+  }
+
+  Future<void> _handleBackPressed() async {
+    if (_isHandlingBack) return;
+    _isHandlingBack = true;
+    try {
+      final reportCaseName = widget.formDraft.reportCase;
+      final description = (_editableFormDraft.chiefComplaint?.trim().isNotEmpty == true)
+          ? _editableFormDraft.chiefComplaint
+          : widget.formDraft.chiefComplaint;
+
+      // If this draft isn't linked to a report case, just go back normally.
+      if (reportCaseName == null || reportCaseName.trim().isEmpty) {
+        if (mounted) Navigator.of(context).pop();
+        return;
+      }
+
+      if (!mounted) return;
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (_) => RegisterCaseStartScreen(
+            description: description,
+            reportCase: reportCaseName,
+            mainChatName: widget.mainChatName,
+          ),
+        ),
+      );
+    } finally {
+      _isHandlingBack = false;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final data = widget.formDraft.toJson();
-    final chiefComplaint = data['chief_complaint'] ?? 'No chief complaint available.';
+    final data = _editableFormDraft.toJson();
+    final chiefComplaint =
+        data['chief_complaint'] ?? _reportCaseDescription ?? 'No chief complaint available.';
 
-    return Scaffold(
+    final content = Scaffold(
       body: Container(
         decoration: const BoxDecoration(
           gradient: LinearGradient(
@@ -275,6 +826,10 @@ class _RegisterCaseFieldsScreenState extends State<RegisterCaseFieldsScreen> {
             colors: [Colors.white, Color(0xFF8EC9E4)],
           ),
         ),
+        child: Stack(
+          children: [
+            AbsorbPointer(
+              absorbing: _isGeneratingReport,
         child: SafeArea(
         child: Column(
           children: [
@@ -297,8 +852,68 @@ class _RegisterCaseFieldsScreenState extends State<RegisterCaseFieldsScreen> {
             ),
           ],
         ),
+              ),
+            ),
+            if (_isGeneratingReport) ...[
+              // Barrier to block interaction
+              Positioned.fill(
+                child: Container(
+                  color: Colors.black26,
+                ),
+              ),
+              // Status card centered
+              Positioned.fill(
+                child: Center(
+                  child: Material(
+                    color: Colors.transparent,
+                    child: Container(
+                      margin: const EdgeInsets.symmetric(horizontal: 24),
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF8EC9E4),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Text(
+                            AppLocalizations.of(context)?.generatingReport ?? 'Generating report...',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ],
         ),
       ),
+    );
+
+    if (!widget.backToStartOnPop) return content;
+
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (bool didPop, dynamic result) async {
+        if (!didPop) {
+          await _handleBackPressed();
+        }
+      },
+      child: content,
     );
   }
 
@@ -318,21 +933,18 @@ class _RegisterCaseFieldsScreenState extends State<RegisterCaseFieldsScreen> {
             ),
           ),
           const Spacer(),
-          Row(
-            children: [
-              IconButton(
-                icon: const Icon(Icons.edit, size: 20, color: Colors.black87),
-                onPressed: () {
-                  // TODO: Edit functionality
-                },
-              ),
-              IconButton(
-                icon: const Icon(Icons.download, size: 20, color: Colors.black87),
-                onPressed: () {
-                  // TODO: Download functionality
-                },
-              ),
-            ],
+          IconButton(
+            icon: Icon(
+              _isEditing ? Icons.check : Icons.edit,
+              size: 20,
+              color: Colors.black87,
+            ),
+            onPressed: () {
+              setState(() {
+                _isEditing = !_isEditing;
+              });
+            },
+            tooltip: _isEditing ? 'حفظ التعديلات' : 'تعديل',
           ),
         ],
       ),
@@ -341,10 +953,15 @@ class _RegisterCaseFieldsScreenState extends State<RegisterCaseFieldsScreen> {
 
   Widget _buildChiefComplaintCard(String complaint) {
     final loc = AppLocalizations.of(context);
+    // Use chief_complaint from report first, then fallback to description from report case
+    final displayText = _editableFormDraft.chiefComplaint?.isNotEmpty == true
+        ? _editableFormDraft.chiefComplaint!
+        : (_reportCaseDescription ?? 
+            (complaint != 'No chief complaint available.' ? complaint : 'No description available.'));
+    
     return Container(
       margin: const EdgeInsets.only(left: 16, bottom: 12),
       width: 370,
-      height: 148,
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
@@ -366,8 +983,9 @@ class _RegisterCaseFieldsScreenState extends State<RegisterCaseFieldsScreen> {
             ),
           ),
           const SizedBox(height: 8),
+          // Always read-only - show description from report case
           Text(
-            complaint,
+            displayText,
             style: const TextStyle(
               fontSize: 16,
               color: Colors.white,
@@ -434,7 +1052,7 @@ class _RegisterCaseFieldsScreenState extends State<RegisterCaseFieldsScreen> {
           _buildSceneDetailsContent(data),
         ),
         const SizedBox(height: 12),
-        // ID Image Section
+        // Description field from report case
         Container(
           decoration: BoxDecoration(
             color: Colors.white,
@@ -445,65 +1063,33 @@ class _RegisterCaseFieldsScreenState extends State<RegisterCaseFieldsScreen> {
             children: [
               Padding(
                 padding: const EdgeInsets.all(16),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      AppLocalizations.of(context)?.idImage ?? 'ID Image',
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.black87,
-                      ),
-                    ),
-                    TextButton.icon(
-                      onPressed: _pickIdImage,
-                      icon: const Icon(Icons.camera_alt, size: 18),
-                      label: Text(AppLocalizations.of(context)?.takePhoto ?? 'Take Photo'),
-                      style: TextButton.styleFrom(
-                        foregroundColor: const Color(0xFF8EC9E4),
-                      ),
-                    ),
-                  ],
+                child: Text(
+                  AppLocalizations.of(context)?.description ?? 'Description',
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.black87,
+                  ),
                 ),
               ),
-              Container(
-                margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                height: 200,
-                decoration: BoxDecoration(
-                  color: Colors.grey[200],
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: Colors.grey[300]!),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.grey[50],
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: Colors.grey[300]!),
+                  ),
+                  child: Text(
+                    _reportCaseDescription ?? 'N/A',
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: _reportCaseDescription != null ? Colors.black87 : Colors.grey[500],
+                    ),
+                  ),
                 ),
-                child: _idImage != null
-                    ? ClipRRect(
-                        borderRadius: BorderRadius.circular(8),
-                        child: Image.file(
-                          _idImage!,
-                          fit: BoxFit.cover,
-                          width: double.infinity,
-                        ),
-                      )
-                    : Center(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            const Icon(
-                              Icons.perm_identity,
-                              size: 48,
-                              color: Colors.grey,
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              AppLocalizations.of(context)?.noIdImage ?? 'No ID Image',
-                              style: const TextStyle(
-                                fontSize: 14,
-                                color: Colors.grey,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
               ),
             ],
           ),
@@ -548,6 +1134,21 @@ class _RegisterCaseFieldsScreenState extends State<RegisterCaseFieldsScreen> {
   Widget _buildMedicalReportContent(Map<String, String> data) {
     return Column(
       children: [
+        if (_reportGenError != null)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(12),
+            margin: const EdgeInsets.only(bottom: 12),
+            decoration: BoxDecoration(
+              color: Colors.red.withOpacity(0.08),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: Colors.red.withOpacity(0.3)),
+            ),
+            child: Text(
+              _reportGenError!,
+              style: const TextStyle(color: Colors.red, fontWeight: FontWeight.w600),
+            ),
+          ),
         _buildExpandableSection(
           AppLocalizations.of(context)?.severityAndActions ?? 'Severity & Actions',
           'severity',
@@ -791,73 +1392,142 @@ class _RegisterCaseFieldsScreenState extends State<RegisterCaseFieldsScreen> {
           ),
         ),
         const SizedBox(height: 16),
-        _buildField('Date', _reportCaseDate ?? data['date']),
-        _buildField('Time', _reportCaseTime ?? data['time']),
-        _buildField('Caller Phone', data['caller_phone']),
-        _buildField('Location', data['location']),
-        _buildField('Case Code', data['case_code'] ?? 'N/A'),
-        _buildField('Case Type', data['case_type'] ?? data['case_category']),
-        _buildField('Case Severity', data['severity']),
-        _buildField('Mechanism', data['mechanism'] ?? 'N/A'),
+        // Date and Time in one row (50% each)
+        Row(
+          children: [
+            Expanded(
+              child: _buildReadOnlyField(AppLocalizations.of(context)?.date ?? 'Date', _reportCaseDate ?? 'N/A'),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _buildReadOnlyField(AppLocalizations.of(context)?.time ?? 'Time', _reportCaseTime ?? 'N/A'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        // Case Code (name from report case)
+        _buildReadOnlyField(AppLocalizations.of(context)?.caseCode ?? 'Case Code', _reportCaseName ?? 'N/A'),
+        const SizedBox(height: 12),
+        // Case Type (from report case, read-only)
+        _buildReadOnlyField(AppLocalizations.of(context)?.caseType ?? 'Case Type', _reportCaseType ?? 'N/A'),
+        const SizedBox(height: 12),
+        // Case Severity (from report case, read-only)
+        _buildReadOnlyField(AppLocalizations.of(context)?.caseSeverity ?? 'Case Severity', _reportCaseSeverity ?? 'N/A'),
+        const SizedBox(height: 12),
+        // Caller Phone (from report case, read-only)
+        _buildReadOnlyField(AppLocalizations.of(context)?.reporterPhoneNumber ?? 'Caller Phone', _reportCaseCallerPhone ?? 'N/A'),
+      ],
+    );
+  }
+  
+  // Helper method to build read-only fields (not editable)
+  Widget _buildReadOnlyField(String label, String value) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+            color: Colors.black87,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+          decoration: BoxDecoration(
+            color: Colors.grey[50],
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: Colors.grey[300]!),
+          ),
+          child: Text(
+            value,
+            style: TextStyle(
+              fontSize: 14,
+              color: value != 'N/A' ? Colors.black87 : Colors.grey[500],
+            ),
+          ),
+        ),
       ],
     );
   }
 
   // Severity & Actions Content
   Widget _buildSeverityContent(Map<String, String> data) {
+    final loc = AppLocalizations.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildField('Severity', data['severity']),
-        _buildField('Recommendation', data['recommendation']),
-        _buildField('Reasoning', data['reasoning'] ?? 'N/A'),
+        _buildField(
+          loc?.severity ?? 'Severity',
+          data['severity'],
+          fieldKey: 'severity',
+          options: _severityOptions,
+        ),
+        _buildField(
+          loc?.recommendation ?? 'Recommendation',
+          data['recommendation'],
+          fieldKey: 'recommendation',
+          options: _recommendationOptions,
+        ),
+        _buildField(loc?.reasoning ?? 'Reasoning', data['reasoning'] ?? 'N/A'),
       ],
     );
   }
 
   // Patient Information Content
   Widget _buildPatientInfoContent(Map<String, String> data) {
+    final loc = AppLocalizations.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildField('Name', data['name1']),
-        _buildField('Gender', data['gender']),
-        _buildField('Age', data['age']),
-        _buildField('Nationality', data['nationality']),
-        _buildField('ID', data['n_id']),
+        _buildField(loc?.fullName ?? 'Full Name', data['name1'], fieldKey: 'name1'),
+        _buildField(
+          loc?.gender ?? 'Gender',
+          data['gender'],
+          fieldKey: 'gender',
+          options: _genderOptions,
+        ),
+        _buildField(loc?.age ?? 'Age', data['age'], fieldKey: 'age'),
+        _buildField(loc?.nationality ?? 'Nationality', data['nationality'], fieldKey: 'nationality'),
+        _buildField(loc?.nationalId ?? 'National ID', data['n_id'], fieldKey: 'n_id'),
       ],
     );
   }
 
   // History Content
   Widget _buildHistoryContent(Map<String, String> data) {
+    final loc = AppLocalizations.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildField('Onset', data['onset']),
-        _buildField('Duration', data['duration']),
-        _buildField('Associated Sx', data['associated_sx'] ?? 'N/A'),
-        _buildField('Allergies', data['allergies']),
-        _buildField('Medications', data['medications']),
-        _buildField('Past History', data['past_history']),
-        _buildField('Last Meal', data['last_meal'] ?? 'N/A'),
-        _buildField('Events', data['events'] ?? 'N/A'),
+        _buildField(loc?.onset ?? 'Onset', data['onset'], fieldKey: 'onset'),
+        _buildField(loc?.duration ?? 'Duration', data['duration'], fieldKey: 'duration'),
+        _buildField(loc?.associatedSymptoms ?? 'Associated symptoms', data['associated_sx'] ?? 'N/A', fieldKey: 'associated_sx'),
+        _buildField(loc?.allergies ?? 'Allergies', data['allergies'], fieldKey: 'allergies'),
+        _buildField(loc?.medications ?? 'Medications', data['medications'], fieldKey: 'medications'),
+        _buildField(loc?.pastHistory ?? 'Past history', data['past_history'], fieldKey: 'past_history'),
+        _buildField(loc?.lastMeal ?? 'Last meal', data['last_meal'] ?? 'N/A', fieldKey: 'last_meal'),
+        _buildField(loc?.events ?? 'Events', data['events'] ?? 'N/A', fieldKey: 'events'),
       ],
     );
   }
 
   // Vital Signs Content
   Widget _buildVitalSignsContent(Map<String, String> data) {
+    final loc = AppLocalizations.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildField('BP (Sys/Dia)', data['blood_pressure']),
-        _buildField('Heart Rate', data['heart_rate']),
-        _buildField('Resp Rate', data['respiratory_rate']),
-        _buildField('SpO2', data['spo2'] != null ? '${data['spo2']}%' : null),
-        _buildField('Temperature', data['temperature'] != null ? '${data['temperature']}°C' : null),
-        _buildField('GCS', data['gcs']),
-        _buildField('Pain (0-10)', data['pain'] ?? 'N/A'),
+        _buildField(loc?.bloodPressure ?? 'BP (Sys/Dia)', data['blood_pressure'], fieldKey: 'blood_pressure'),
+        _buildField(loc?.heartRate ?? 'Heart rate', data['heart_rate'], fieldKey: 'heart_rate'),
+        _buildField(loc?.respiratoryRate ?? 'Respiratory rate', data['respiratory_rate'], fieldKey: 'respiratory_rate'),
+        _buildField(loc?.spo2 ?? 'SpO\u2082', data['spo2'] != null ? '${data['spo2']}%' : null, fieldKey: 'spo2', displayValue: data['spo2']),
+        _buildField(loc?.temperature ?? 'Temperature', data['temperature'] != null ? '${data['temperature']}°C' : null, fieldKey: 'temperature', displayValue: data['temperature']),
+        _buildField(loc?.gcs ?? 'GCS', data['gcs'], fieldKey: 'gcs'),
+        _buildField(loc?.painScore ?? 'Pain (0-10)', data['pain'] ?? 'N/A', fieldKey: 'pain'),
       ],
     );
   }
@@ -868,14 +1538,42 @@ class _RegisterCaseFieldsScreenState extends State<RegisterCaseFieldsScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          findings,
-          style: const TextStyle(
-            fontSize: 14,
-            color: Colors.black87,
-            height: 1.5,
+        if (_isEditing)
+          TextFormField(
+            initialValue: findings != 'N/A' ? findings : '',
+            decoration: InputDecoration(
+              filled: true,
+              fillColor: Colors.white,
+              contentPadding: const EdgeInsets.all(12),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+                borderSide: BorderSide(color: Colors.grey[300]!),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+                borderSide: BorderSide(color: Colors.grey[300]!),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+                borderSide: const BorderSide(color: Color(0xFF8EC9E4), width: 2),
+              ),
+            ),
+            style: const TextStyle(fontSize: 14, color: Colors.black87),
+            maxLines: 5,
+            onChanged: (newValue) {
+              _editableFormDraft.exam = newValue;
+              _editableFormDraft.report = newValue;
+            },
+          )
+        else
+          Text(
+            findings,
+            style: const TextStyle(
+              fontSize: 14,
+              color: Colors.black87,
+              height: 1.5,
+            ),
           ),
-        ),
       ],
     );
   }
@@ -889,18 +1587,48 @@ class _RegisterCaseFieldsScreenState extends State<RegisterCaseFieldsScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          interventionsText,
-          style: const TextStyle(
-            fontSize: 14,
-            color: Colors.black87,
+        if (_isEditing)
+          TextFormField(
+            initialValue: interventionsText != 'N/A' ? interventionsText : '',
+            decoration: InputDecoration(
+              filled: true,
+              fillColor: Colors.white,
+              contentPadding: const EdgeInsets.all(12),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+                borderSide: BorderSide(color: Colors.grey[300]!),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+                borderSide: BorderSide(color: Colors.grey[300]!),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+                borderSide: const BorderSide(color: Color(0xFF8EC9E4), width: 2),
+              ),
+            ),
+            style: const TextStyle(fontSize: 14, color: Colors.black87),
+            maxLines: 5,
+            onChanged: (newValue) {
+              _editableFormDraft.interventions = newValue;
+            },
+          )
+        else
+          Text(
+            interventionsText,
+            style: const TextStyle(
+              fontSize: 14,
+              color: Colors.black87,
+            ),
           ),
-        ),
       ],
     );
   }
 
-  Widget _buildField(String label, String? value) {
+  Widget _buildField(String label, String? value,
+      {String? fieldKey, String? displayValue, List<String>? options}) {
+    // Use displayValue for editing (without units), value for display (with units)
+    final editValue = displayValue ?? value;
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Column(
@@ -915,56 +1643,190 @@ class _RegisterCaseFieldsScreenState extends State<RegisterCaseFieldsScreen> {
             ),
           ),
           const SizedBox(height: 4),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-            decoration: BoxDecoration(
-              color: Colors.grey[50],
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: Colors.grey[300]!),
-            ),
-            child: Text(
-              value ?? 'N/A',
-              style: TextStyle(
-                fontSize: 14,
-                color: value != null ? Colors.black87 : Colors.grey[500],
-              ),
-            ),
-          ),
+          _isEditing && fieldKey != null
+              ? (options != null
+                  ? DropdownButtonFormField<String>(
+                      value: options.contains(editValue) ? editValue : options.first,
+                      decoration: InputDecoration(
+                        filled: true,
+                        fillColor: Colors.white,
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(8),
+                          borderSide: BorderSide(color: Colors.grey[300]!),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(8),
+                          borderSide: BorderSide(color: Colors.grey[300]!),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(8),
+                          borderSide: const BorderSide(color: Color(0xFF8EC9E4), width: 2),
+                        ),
+                      ),
+                      items: options
+                          .map((opt) => DropdownMenuItem<String>(
+                                value: opt,
+                                child: Text(opt),
+                              ))
+                          .toList(),
+                      onChanged: (newValue) {
+                        if (newValue != null) {
+                          _updateField(fieldKey, newValue);
+                          setState(() {});
+                        }
+                      },
+                    )
+                  : TextFormField(
+                  initialValue: editValue,
+                  decoration: InputDecoration(
+                    filled: true,
+                    fillColor: Colors.white,
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
+                      borderSide: BorderSide(color: Colors.grey[300]!),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
+                      borderSide: BorderSide(color: Colors.grey[300]!),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
+                      borderSide: const BorderSide(color: Color(0xFF8EC9E4), width: 2),
+                    ),
+                  ),
+                  style: const TextStyle(fontSize: 14, color: Colors.black87),
+                  onChanged: (newValue) {
+                    _updateField(fieldKey, newValue);
+                  },
+                    ))
+              : Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                  decoration: BoxDecoration(
+                    color: Colors.grey[50],
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: Colors.grey[300]!),
+                  ),
+                  child: Text(
+                    value ?? 'N/A',
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: value != null ? Colors.black87 : Colors.grey[500],
+                    ),
+                  ),
+                ),
         ],
       ),
     );
   }
 
-  Widget _buildFieldRow(String label, String? value) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 120,
-            child: Text(
-              label,
-              style: const TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                color: Colors.black87,
-              ),
-            ),
-          ),
-          Expanded(
-            child: Text(
-              ': ${value ?? 'N/A'}',
-              style: TextStyle(
-                fontSize: 14,
-                color: value != null ? Colors.black87 : Colors.grey[500],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
+  void _updateField(String fieldKey, String value) {
+    switch (fieldKey) {
+      case 'name1':
+        _editableFormDraft.name1 = value;
+        break;
+      case 'age':
+        _editableFormDraft.age = value;
+        break;
+      case 'gender':
+        _editableFormDraft.gender = value;
+        break;
+      case 'nationality':
+        _editableFormDraft.nationality = value;
+        break;
+      case 'n_id':
+        _editableFormDraft.nationalId = value;
+        break;
+      case 'date':
+        _editableFormDraft.date = value;
+        break;
+      case 'time':
+        _editableFormDraft.time = value;
+        break;
+      case 'caller_phone':
+        _editableFormDraft.callerPhone = value;
+        break;
+      case 'location':
+        _editableFormDraft.location = value;
+        break;
+      case 'case_code':
+        _editableFormDraft.caseCode = value;
+        break;
+      case 'case_type':
+        _editableFormDraft.caseType = value;
+        break;
+      case 'case_category':
+        _editableFormDraft.caseCategory = value;
+        break;
+      case 'severity':
+        _editableFormDraft.severity = value;
+        break;
+      case 'mechanism':
+        _editableFormDraft.mechanism = value;
+        break;
+      case 'chief_complaint':
+        _editableFormDraft.chiefComplaint = value;
+        break;
+      case 'onset':
+        _editableFormDraft.onset = value;
+        break;
+      case 'duration':
+        _editableFormDraft.duration = value;
+        break;
+      case 'associated_sx':
+        _editableFormDraft.associatedSx = value;
+        break;
+      case 'allergies':
+        _editableFormDraft.allergies = value;
+        break;
+      case 'medications':
+        _editableFormDraft.medications = value;
+        break;
+      case 'past_history':
+        _editableFormDraft.pastHistory = value;
+        break;
+      case 'last_meal':
+        _editableFormDraft.lastMeal = value;
+        break;
+      case 'events':
+        _editableFormDraft.events = value;
+        break;
+      case 'blood_pressure':
+        _editableFormDraft.bloodPressure = value;
+        break;
+      case 'heart_rate':
+        _editableFormDraft.heartRate = value;
+        break;
+      case 'respiratory_rate':
+        _editableFormDraft.respiratoryRate = value;
+        break;
+      case 'spo2':
+        _editableFormDraft.spo2 = value;
+        break;
+      case 'temperature':
+        _editableFormDraft.temperature = value;
+        break;
+      case 'gcs':
+        _editableFormDraft.gcs = value;
+        break;
+      case 'pain':
+        _editableFormDraft.pain = value;
+        break;
+      case 'exam':
+        _editableFormDraft.exam = value;
+        break;
+      case 'interventions':
+        _editableFormDraft.interventions = value;
+        break;
+      case 'recommendation':
+        _editableFormDraft.recommendation = value;
+        break;
+      case 'report':
+        _editableFormDraft.report = value;
+        break;
+    }
   }
 
 }

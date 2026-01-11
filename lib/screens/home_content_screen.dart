@@ -3,10 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../l10n/app_localizations.dart';
 import '../services/frappe_client.dart';
+import '../config/app_config.dart';
+import 'login_screen.dart';
 import 'register_case_list_screen.dart';
 import 'report_case_screen.dart';
-
-const String kFrappeBaseUrl = 'http://mubeen.wowdigital.sa';
 const String _kAuthTokenKey = 'musaf_auth_token';
 const String _kUserDataKey = 'musaf_user_data';
 
@@ -42,7 +42,7 @@ class _HomeContentScreenState extends State<HomeContentScreen> {
       return;
     }
     
-    final client = FrappeClient(baseUrl: kFrappeBaseUrl)..setAuthToken(token);
+    final client = FrappeClient(baseUrl: AppConfig.frappeBaseUrl)..setAuthToken(token);
     if (userJson != null && userJson.isNotEmpty) {
       try {
         final decoded = jsonDecode(userJson);
@@ -72,6 +72,18 @@ class _HomeContentScreenState extends State<HomeContentScreen> {
           _client = client;
           _loading = false;
         });
+      }
+    } on FrappeAuthException catch (e) {
+      // Token is invalid, clear it and redirect to login
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_kAuthTokenKey);
+      await prefs.remove(_kUserDataKey);
+      
+      if (mounted) {
+        Navigator.of(context).pushAndRemoveUntil(
+          MaterialPageRoute(builder: (_) => const LoginScreen()),
+          (route) => false,
+        );
       }
     } catch (_) {
       if (mounted) {

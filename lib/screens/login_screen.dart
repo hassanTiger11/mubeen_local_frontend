@@ -7,8 +7,10 @@ import '../utils/error_translator.dart';
 import 'main_screen.dart';
 import '../main.dart';
 import 'register_screen.dart';
+import 'forgot_password_screen.dart';
+import 'report_case_screen.dart';
+import '../config/app_config.dart';
 
-const String kFrappeBaseUrl = 'http://mubeen.wowdigital.sa';
 const String _kRememberedEmailKey = 'musaf_login_remembered_email';
 const String _kAuthTokenKey = 'musaf_auth_token';
 const String _kUserDataKey = 'musaf_user_data';
@@ -38,7 +40,7 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   void initState() {
     super.initState();
-    _frappeClient = FrappeClient(baseUrl: kFrappeBaseUrl);
+    _frappeClient = FrappeClient(baseUrl: AppConfig.frappeBaseUrl);
     _loadRememberedEmail();
   }
 
@@ -324,7 +326,11 @@ class _LoginScreenState extends State<LoginScreen> {
                               Text(loc.rememberMe),
                               const Spacer(),
                               TextButton(
-                                onPressed: () {},
+                                onPressed: () {
+                                  Navigator.of(context).push(
+                                    MaterialPageRoute(builder: (_) => const ForgotPasswordScreen()),
+                                  );
+                                },
                                 style: TextButton.styleFrom(
                                   padding: EdgeInsets.zero,
                                   foregroundColor: const Color(0xFF5697C1),
@@ -356,6 +362,26 @@ class _LoginScreenState extends State<LoginScreen> {
                                       ),
                                     )
                                   : Text(loc.signIn),
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          // Report Case without login option
+                          TextButton(
+                            onPressed: () {
+                              Navigator.of(context).push(
+                                MaterialPageRoute(builder: (_) => const ReportCaseScreen()),
+                              );
+                            },
+                            style: TextButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(vertical: 12),
+                              foregroundColor: const Color(0xFF5697C1),
+                            ),
+                            child: Text(
+                              loc.reportCaseWithoutLogin ?? 'Report Case without Login',
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                           ),
                         ],

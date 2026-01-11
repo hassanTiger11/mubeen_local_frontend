@@ -5,13 +5,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../l10n/app_localizations.dart';
 import '../services/frappe_client.dart';
+import '../config/app_config.dart';
 import '../utils/error_translator.dart';
 // No longer need to import home_screen
-import 'history_screen.dart';
 import 'register_case_start_screen.dart';
-import 'settings_screen.dart';
-
-const String kFrappeBaseUrl = 'http://mubeen.wowdigital.sa';
 const String _kAuthTokenKey = 'musaf_auth_token';
 const String _kUserDataKey = 'musaf_user_data';
 
@@ -49,7 +46,7 @@ class _RegisterCaseListScreenState extends State<RegisterCaseListScreen> {
       return;
     }
     
-    final client = FrappeClient(baseUrl: kFrappeBaseUrl)..setAuthToken(token);
+    final client = FrappeClient(baseUrl: AppConfig.frappeBaseUrl)..setAuthToken(token);
     if (userJson != null && userJson.isNotEmpty) {
       try {
         final decoded = jsonDecode(userJson);
@@ -122,10 +119,12 @@ class _RegisterCaseListScreenState extends State<RegisterCaseListScreen> {
     });
     
     try {
-      final cases = await _client!.getReportCases();
+      // Use getAllReportCases to show all available cases (not filtered by user)
+      final cases = await _client!.getAllReportCases();
       if (!mounted) return;
       setState(() {
         _reportCases = cases;
+        _sortCasesByDistance(); // ترتيب الحالات حسب المسافة
         _loading = false;
       });
     } on FrappeAuthException catch (e) {
@@ -155,28 +154,59 @@ class _RegisterCaseListScreenState extends State<RegisterCaseListScreen> {
     return '${description.substring(0, 100)}...';
   }
 
-  String _calculateDistance(double? caseLat, double? caseLon) {
+  double? _getDistanceInMeters(double? caseLat, double? caseLon) {
     if (_currentPosition == null || caseLat == null || caseLon == null) {
-      return 'N/A';
+      return null;
     }
     
     try {
-      double distanceInMeters = Geolocator.distanceBetween(
+      return Geolocator.distanceBetween(
         _currentPosition!.latitude,
         _currentPosition!.longitude,
         caseLat,
         caseLon,
       );
-      
-      if (distanceInMeters < 1000) {
-        return '${distanceInMeters.toStringAsFixed(0)} m';
-      } else {
-        double distanceInKm = distanceInMeters / 1000;
-        return '${distanceInKm.toStringAsFixed(1)} km';
-      }
     } catch (e) {
+      return null;
+    }
+  }
+
+  String _calculateDistance(double? caseLat, double? caseLon) {
+    final distanceInMeters = _getDistanceInMeters(caseLat, caseLon);
+    if (distanceInMeters == null) {
       return 'N/A';
     }
+    
+    if (distanceInMeters < 1000) {
+      return '${distanceInMeters.toStringAsFixed(0)} m';
+    } else {
+      double distanceInKm = distanceInMeters / 1000;
+      return '${distanceInKm.toStringAsFixed(1)} km';
+    }
+  }
+
+  void _sortCasesByDistance() {
+    if (_currentPosition == null) {
+      return; // لا يمكن الترتيب بدون موقع المستخدم
+    }
+    
+    _reportCases.sort((a, b) {
+      final latA = (a['latitude'] as num?)?.toDouble();
+      final lonA = (a['longitude'] as num?)?.toDouble();
+      final latB = (b['latitude'] as num?)?.toDouble();
+      final lonB = (b['longitude'] as num?)?.toDouble();
+      
+      final distanceA = _getDistanceInMeters(latA, lonA);
+      final distanceB = _getDistanceInMeters(latB, lonB);
+      
+      // الحالات بدون موقع تذهب للنهاية
+      if (distanceA == null && distanceB == null) return 0;
+      if (distanceA == null) return 1;
+      if (distanceB == null) return -1;
+      
+      // ترتيب تصاعدي (الأقرب أولاً)
+      return distanceA.compareTo(distanceB);
+    });
   }
 
   Future<void> _openGoogleMaps(double? lat, double? lon) async {
@@ -243,15 +273,39 @@ class _RegisterCaseListScreenState extends State<RegisterCaseListScreen> {
                   ],
                 ),
               ),
-              // Cases List
+              // Cases List with pull-to-refresh
               Expanded(
-                child: _loading
-                    ? const Center(child: CircularProgressIndicator())
-                        : _bannerError != null
-                        ? Center(
-                            child: Padding(
+                child: RefreshIndicator(
+                  onRefresh: _loadCases,
+                  child: _buildBodyContent(loc),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBodyContent(AppLocalizations? loc) {
+    if (_loading) {
+      // Need a scrollable widget for RefreshIndicator
+      return ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        children: const [
+          SizedBox(height: 200),
+          Center(child: CircularProgressIndicator()),
+          SizedBox(height: 200),
+        ],
+      );
+    }
+
+    if (_bannerError != null) {
+      return ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
                               padding: const EdgeInsets.all(16),
-                              child: Column(
+        children: [
+          Column(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
                                   Text(
@@ -261,9 +315,7 @@ class _RegisterCaseListScreenState extends State<RegisterCaseListScreen> {
                                   ),
                                   const SizedBox(height: 16),
                                   ElevatedButton(
-                                    onPressed: () {
-                                      _loadCases();
-                                    },
+                onPressed: _loadCases,
                                     style: ElevatedButton.styleFrom(
                                       backgroundColor: const Color(0xFF8EC9E4),
                                     ),
@@ -274,16 +326,29 @@ class _RegisterCaseListScreenState extends State<RegisterCaseListScreen> {
                                   ),
                                 ],
                               ),
-                            ),
-                          )
-                        : _reportCases.isEmpty
-                            ? Center(
+        ],
+      );
+    }
+
+    if (_reportCases.isEmpty) {
+      return ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        children: [
+          SizedBox(
+            height: 300,
+            child: Center(
                                 child: Text(
                                   loc?.noCasesFound ?? 'No cases found',
                                   style: TextStyle(color: Colors.grey[600]),
                                 ),
-                              )
-                            : ListView.builder(
+            ),
+          ),
+        ],
+      );
+    }
+
+    return ListView.builder(
+      physics: const AlwaysScrollableScrollPhysics(),
                                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                                 itemCount: _reportCases.length,
                                 itemBuilder: (context, index) {
@@ -292,6 +357,7 @@ class _RegisterCaseListScreenState extends State<RegisterCaseListScreen> {
                                   final latitude = (case_['latitude'] as num?)?.toDouble();
                                   final longitude = (case_['longitude'] as num?)?.toDouble();
                                   final distance = _calculateDistance(latitude, longitude);
+        final floor = case_['floor']?.toString();
                                   
                                   return Container(
                                     margin: const EdgeInsets.only(bottom: 12),
@@ -314,12 +380,26 @@ class _RegisterCaseListScreenState extends State<RegisterCaseListScreen> {
                                       ),
                                       subtitle: Padding(
                                         padding: const EdgeInsets.only(top: 4),
-                                        child: Text(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (floor != null && floor.isNotEmpty)
+                    Text(
+                      '${loc?.floor ?? 'Floor'}: $floor',
+                      style: TextStyle(
+                        color: Colors.grey[700],
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  Text(
                                           distance,
                                           style: TextStyle(
                                             color: Colors.grey[600],
                                             fontSize: 13,
                                           ),
+                  ),
+                ],
                                         ),
                                       ),
                                       trailing: Row(
@@ -343,24 +423,77 @@ class _RegisterCaseListScreenState extends State<RegisterCaseListScreen> {
                                           ),
                                         ],
                                       ),
-                                      onTap: () {
-                                        Navigator.of(context).push(
-                                          MaterialPageRoute(
-                                            builder: (_) => RegisterCaseStartScreen(
-                                              description: description,
-                                              reportCase: case_['name'] as String?,
+                                      onTap: () async {
+                                        final reportCaseName = case_['name'] as String?;
+              // Confirm before accepting case
+              final confirmed = await _showAcceptDialog();
+              if (confirmed != true) return;
+                                        
+              // Navigate after confirmation
+                                        if (mounted) {
+                                          Navigator.of(context).push(
+                                            MaterialPageRoute(
+                                              builder: (_) => RegisterCaseStartScreen(
+                                                description: description,
+                                                reportCase: reportCaseName,
+                                              ),
                                             ),
-                                          ),
-                                        );
+                                          );
+                                        }
+                                        
+              // Update status in background
+                                        if (reportCaseName != null && _client != null) {
+                                          try {
+                                            debugPrint('Updating report case $reportCaseName to تم قبول البلاغ');
+                                            await _client!.updateReportCaseStatus(
+                                              reportCaseName: reportCaseName,
+                                              status: 'تم قبول البلاغ',
+                                            );
+                                            debugPrint('Successfully updated report case status');
+                                            if (mounted) {
+                                              await _loadCases();
+                                            }
+                                          } catch (e) {
+                                            debugPrint('Error updating report case status: $e');
+                                            if (mounted) {
+                                              ScaffoldMessenger.of(context).showSnackBar(
+                                                SnackBar(
+                                                  content: Text('خطأ في تحديث حالة البلاغ: $e'),
+                                                  backgroundColor: Colors.orange,
+                                                ),
+                                              );
+                                            }
+                                          }
+                                        }
                                       },
                                     ),
                                   );
                                 },
-                              ),
-              ),
-            ],
+    );
+  }
+
+  Future<bool?> _showAcceptDialog() {
+    final loc = AppLocalizations.of(context);
+    return showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Text(loc?.registerCase ?? 'Register Case'),
+        content: Text(loc?.confirmAcceptCase ?? 'Confirm accepting the case'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(loc?.cancel ?? 'Cancel'),
           ),
-        ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF8EC9E4),
+            ),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(loc?.yes ?? 'Yes'),
+          ),
+        ],
       ),
     );
   }

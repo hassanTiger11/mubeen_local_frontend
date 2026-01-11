@@ -10,10 +10,7 @@ import '../l10n/app_localizations.dart';
 import '../utils/error_translator.dart';
 import '../main.dart';
 import 'login_screen.dart';
-// No longer need to import home_screen
-import 'history_screen.dart';
-
-const String kFrappeBaseUrl = 'http://mubeen.wowdigital.sa';
+import '../config/app_config.dart';
 const String _kAuthTokenKey = 'musaf_auth_token';
 const String _kUserDataKey = 'musaf_user_data';
 
@@ -44,6 +41,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _savingPassword = false;
   bool _isEditable = false;
   bool _uploadingAvatar = false;
+  bool _deletingAccount = false;
 
   String? _avatarUrl;
 
@@ -79,7 +77,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       return;
     }
 
-    final client = FrappeClient(baseUrl: kFrappeBaseUrl)..setAuthToken(token);
+    final client = FrappeClient(baseUrl: AppConfig.frappeBaseUrl)..setAuthToken(token);
     if (userJson != null && userJson.isNotEmpty) {
       try {
         final decoded = jsonDecode(userJson);
@@ -110,7 +108,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         _ageController.text = (profile['age'] as String?) ?? '';
         _medicalIdController.text = (profile['medical_id'] as String?) ?? '';
         _nationalIdController.text = (profile['national_id'] as String?) ?? '';
-        _language = (profile['language'] as String?) ?? 'en';
+        // لا نغيّر قيمة _language هنا حتى تبقى متوافقة مع لغة التطبيق الفعلية
         final rawAvatar = (profile['user_image'] as String?) ??
             (profile['image'] as String?) ??
             (profile['avatar'] as String?);
@@ -143,6 +141,99 @@ class _SettingsScreenState extends State<SettingsScreen> {
       MaterialPageRoute(builder: (_) => const LoginScreen()),
       (route) => false,
     );
+  }
+
+  Future<void> _deleteAccount() async {
+    final loc = AppLocalizations.of(context);
+    
+    // Show confirmation dialog
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(loc?.deleteAccount ?? 'Delete Account'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(loc?.deleteAccountConfirmation ?? 'Are you sure you want to delete your account? This action cannot be undone.'),
+            const SizedBox(height: 12),
+            Text(
+              loc?.deleteAccountWarning ?? 'All your data will be permanently deleted.',
+              style: const TextStyle(
+                color: Colors.red,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(loc?.cancel ?? 'Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red,
+              foregroundColor: Colors.white,
+            ),
+            child: Text(loc?.confirmDelete ?? 'Confirm Delete'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true) {
+      return;
+    }
+
+    setState(() {
+      _deletingAccount = true;
+      _bannerError = null;
+    });
+
+    try {
+      await _client.deleteAccount();
+      
+      // Clear local data
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_kAuthTokenKey);
+      await prefs.remove(_kUserDataKey);
+      
+      if (!mounted) return;
+      
+      // Show success message
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(loc?.accountDeletedSuccessfully ?? 'Your account has been deleted successfully'),
+          backgroundColor: Colors.green,
+        ),
+      );
+      
+      // Navigate to login screen
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => const LoginScreen()),
+        (route) => false,
+      );
+    } on FrappeAuthException catch (e) {
+      if (!mounted) return;
+      final loc = AppLocalizations.of(context);
+      setState(() {
+        _bannerError = translateErrorMessage(e.message, loc);
+      });
+    } catch (e) {
+      if (!mounted) return;
+      final loc = AppLocalizations.of(context);
+      setState(() {
+        _bannerError = loc?.failedToDeleteAccount ?? 'Failed to delete account. Please try again.';
+      });
+    } finally {
+      if (mounted) {
+        setState(() {
+          _deletingAccount = false;
+        });
+      }
+    }
   }
 
   Future<void> _saveProfile() async {
@@ -199,7 +290,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       if (!mounted) return;
       final loc = AppLocalizations.of(context);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(loc?.passwordUpdatedSuccessfully ?? 'Password updated successfully.')),
+        SnackBar(content: Text(loc?.passwordUpdatedSuccessfully ?? 'Password updated successfully.'),backgroundColor: Colors.green),
       );
       _oldPasswordController.clear();
       _newPasswordController.clear();
@@ -230,7 +321,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _pickAvatar(ImageSource source) async {
-    if (_client == null || _uploadingAvatar) return;
+    if (_uploadingAvatar) return;
     try {
       final picker = ImagePicker();
       final picked = await picker.pickImage(
@@ -281,7 +372,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (url.startsWith('http://') || url.startsWith('https://')) {
       return url;
     }
-    return '$kFrappeBaseUrl$url';
+    return '${AppConfig.frappeBaseUrl}$url';
   }
 
   @override
@@ -313,7 +404,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
         child: SafeArea(
           child: _loading
               ? const Center(child: CircularProgressIndicator())
-              : Column(
+              : LayoutBuilder(
+                  builder: (context, constraints) {
+                    return SingleChildScrollView(
+                      padding: EdgeInsets.only(
+                        bottom: MediaQuery.of(context).viewInsets.bottom,
+                      ),
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                        child: Column(
                   children: [
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -423,7 +522,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           ),
                           const SizedBox(height: 12),
                           Text(
-                            _fullNameController.text.isEmpty ? (loc?.userName ?? 'User Name') : _fullNameController.text,
+                                    _fullNameController.text.isEmpty
+                                        ? (loc?.userName ?? 'User Name')
+                                        : _fullNameController.text,
                             style: const TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.w700,
@@ -435,7 +536,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 48),
-                      child: SizedBox(
+                      child: Column(
+                        children: [
+                          SizedBox(
                         width: double.infinity,
                         height: 44,
                         child: ElevatedButton(
@@ -447,8 +550,36 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               borderRadius: BorderRadius.circular(12),
                             ),
                           ),
-                          child: Text(loc?.logout ?? 'Logout'),
+                              child: Text(loc?.logout ?? 'Logout'),
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          SizedBox(
+                            width: double.infinity,
+                            height: 44,
+                            child: ElevatedButton(
+                              onPressed: _deletingAccount ? null : _deleteAccount,
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: Colors.red[600],
+                                foregroundColor: Colors.white,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                disabledBackgroundColor: Colors.grey[400],
+                              ),
+                              child: _deletingAccount
+                                  ? const SizedBox(
+                                      width: 20,
+                                      height: 20,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                                      ),
+                                    )
+                                  : Text(loc?.deleteAccount ?? 'Delete Account'),
                         ),
+                          ),
+                        ],
                       ),
                     ),
                     const SizedBox(height: 24),
@@ -463,12 +594,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           ),
                           child: Text(
                             _bannerError!,
-                            style: const TextStyle(color: Colors.redAccent, fontWeight: FontWeight.w600),
+                                    style: const TextStyle(
+                                      color: Colors.redAccent,
+                                      fontWeight: FontWeight.w600,
                           ),
                         ),
                       ),
-                    Expanded(
-                      child: SingleChildScrollView(
+                              ),
+                            const SizedBox(height: 12),
+                            Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
                         child: Column(
                           children: [
@@ -494,10 +628,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               child: _buildSecurityForm(),
                             ),
                           ],
-                        ),
                       ),
                     ),
                   ],
+                        ),
+                      ),
+                    );
+                  },
                 ),
         ),
       ),
@@ -558,8 +695,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     required TextEditingController controller,
     bool obscureText = false,
     String? Function(BuildContext)? getLabel,
+    String? hintText,
+    bool alwaysEditable = false,
   }) {
-    final loc = AppLocalizations.of(context);
     final displayLabel = getLabel != null ? getLabel(context) : label;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -576,10 +714,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
         TextField(
           controller: controller,
           obscureText: obscureText,
-          readOnly: !_isEditable,
+          readOnly: !_isEditable && !alwaysEditable,
           decoration: InputDecoration(
             filled: true,
-            fillColor: _isEditable ? Colors.white : Colors.grey[200],
+            fillColor: (_isEditable || alwaysEditable) ? Colors.white : Colors.grey[200],
+            hintText: hintText,
             contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),

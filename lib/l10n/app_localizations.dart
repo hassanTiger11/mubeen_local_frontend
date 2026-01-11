@@ -158,6 +158,12 @@ abstract class AppLocalizations {
   /// **'Forgot Password ?'**
   String get forgotPassword;
 
+  /// No description provided for @forgotPasswordTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot Password'**
+  String get forgotPasswordTitle;
+
   /// No description provided for @signIn.
   ///
   /// In en, this message translates to:
@@ -362,6 +368,12 @@ abstract class AppLocalizations {
   /// **'Report Case'**
   String get reportCase;
 
+  /// No description provided for @reportCaseWithoutLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'Report Case without Login'**
+  String get reportCaseWithoutLogin;
+
   /// No description provided for @addLocation.
   ///
   /// In en, this message translates to:
@@ -373,6 +385,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Support others with the case location'**
   String get supportOthersWithCaseLocation;
+
+  /// No description provided for @floor.
+  ///
+  /// In en, this message translates to:
+  /// **'Floor'**
+  String get floor;
+
+  /// No description provided for @enterFloor.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter floor number'**
+  String get enterFloor;
+
+  /// No description provided for @caseType.
+  ///
+  /// In en, this message translates to:
+  /// **'Case Type'**
+  String get caseType;
+
+  /// No description provided for @selectCaseType.
+  ///
+  /// In en, this message translates to:
+  /// **'Select Case Type'**
+  String get selectCaseType;
+
+  /// No description provided for @caseSeverity.
+  ///
+  /// In en, this message translates to:
+  /// **'Case Severity'**
+  String get caseSeverity;
+
+  /// No description provided for @selectCaseSeverity.
+  ///
+  /// In en, this message translates to:
+  /// **'Select Case Severity'**
+  String get selectCaseSeverity;
+
+  /// No description provided for @reporterName.
+  ///
+  /// In en, this message translates to:
+  /// **'Reporter Name'**
+  String get reporterName;
+
+  /// No description provided for @reporterPhoneNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Reporter Phone Number'**
+  String get reporterPhoneNumber;
+
+  /// No description provided for @pleaseEnterReporterName.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter reporter name'**
+  String get pleaseEnterReporterName;
+
+  /// No description provided for @pleaseEnterReporterPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter reporter phone number'**
+  String get pleaseEnterReporterPhone;
 
   /// No description provided for @description.
   ///
@@ -425,13 +497,13 @@ abstract class AppLocalizations {
   /// No description provided for @registeredCases.
   ///
   /// In en, this message translates to:
-  /// **'Registered Cases'**
+  /// **'My Registered Cases'**
   String get registeredCases;
 
   /// No description provided for @reportedCases.
   ///
   /// In en, this message translates to:
-  /// **'Reported Cases'**
+  /// **'My Reported Cases'**
   String get reportedCases;
 
   /// No description provided for @justNow.
@@ -491,7 +563,7 @@ abstract class AppLocalizations {
   /// No description provided for @cases.
   ///
   /// In en, this message translates to:
-  /// **'Cases'**
+  /// **'My History'**
   String get cases;
 
   /// No description provided for @pleaseEnterPhoneNumber.
@@ -589,6 +661,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Please enter a description.'**
   String get pleaseEnterDescription;
+
+  /// No description provided for @pleaseEnterLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Please select a location.'**
+  String get pleaseEnterLocation;
+
+  /// No description provided for @pleaseEnterFloor.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter floor number.'**
+  String get pleaseEnterFloor;
 
   /// No description provided for @failedToSaveReportCase.
   ///
@@ -866,6 +950,12 @@ abstract class AppLocalizations {
   /// **'User not found.'**
   String get userNotFound;
 
+  /// No description provided for @accountNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Account not found. Please check your email address.'**
+  String get accountNotFound;
+
   /// No description provided for @incorrectPassword.
   ///
   /// In en, this message translates to:
@@ -1135,6 +1225,414 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Retry'**
   String get retry;
+
+  /// No description provided for @deleteAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete Account'**
+  String get deleteAccount;
+
+  /// No description provided for @deleteAccountConfirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'Are you sure you want to delete your account? This action cannot be undone.'**
+  String get deleteAccountConfirmation;
+
+  /// No description provided for @deleteAccountWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'All your data will be permanently deleted.'**
+  String get deleteAccountWarning;
+
+  /// No description provided for @confirmDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm Delete'**
+  String get confirmDelete;
+
+  /// No description provided for @accountDeletedSuccessfully.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account has been deleted successfully'**
+  String get accountDeletedSuccessfully;
+
+  /// No description provided for @failedToDeleteAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to delete account. Please try again.'**
+  String get failedToDeleteAccount;
+
+  /// No description provided for @accountCreatedSuccessfully.
+  ///
+  /// In en, this message translates to:
+  /// **'Account created successfully. Please sign in.'**
+  String get accountCreatedSuccessfully;
+
+  /// No description provided for @forgotPasswordInstructions.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your email address and we will send you a verification code.'**
+  String get forgotPasswordInstructions;
+
+  /// No description provided for @passwordResetEmailSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Password reset email has been sent. Please check your inbox.'**
+  String get passwordResetEmailSent;
+
+  /// No description provided for @confirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm'**
+  String get confirm;
+
+  /// No description provided for @confirmAcceptCase.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm accepting the case'**
+  String get confirmAcceptCase;
+
+  /// No description provided for @confirmCancelAcceptCase.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm cancel accepting the case'**
+  String get confirmCancelAcceptCase;
+
+  /// No description provided for @cancelAcceptCaseMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Do you want to cancel accepting the case?'**
+  String get cancelAcceptCaseMessage;
+
+  /// No description provided for @draftStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft'**
+  String get draftStatus;
+
+  /// No description provided for @completedStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed'**
+  String get completedStatus;
+
+  /// No description provided for @backToLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to Login'**
+  String get backToLogin;
+
+  /// No description provided for @unableToSendPasswordReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to send password reset code. Please try again.'**
+  String get unableToSendPasswordReset;
+
+  /// No description provided for @sendCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Send Code'**
+  String get sendCode;
+
+  /// No description provided for @verificationCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Verification Code'**
+  String get verificationCode;
+
+  /// No description provided for @enterOtp.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter 6-digit code'**
+  String get enterOtp;
+
+  /// No description provided for @enterOtpInstructions.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the 6-digit code sent to your email.'**
+  String get enterOtpInstructions;
+
+  /// No description provided for @pleaseEnterOtp.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter the verification code'**
+  String get pleaseEnterOtp;
+
+  /// No description provided for @invalidOtp.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid verification code. Please enter a valid 6-digit code.'**
+  String get invalidOtp;
+
+  /// No description provided for @otpExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Verification code has expired. Please request a new code.'**
+  String get otpExpired;
+
+  /// No description provided for @verify.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify'**
+  String get verify;
+
+  /// No description provided for @enterNewPasswordInstructions.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your new password.'**
+  String get enterNewPasswordInstructions;
+
+  /// No description provided for @resetPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset Password'**
+  String get resetPassword;
+
+  /// No description provided for @passwordsDoNotMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Passwords do not match.'**
+  String get passwordsDoNotMatch;
+
+  /// No description provided for @passwordResetSuccessfully.
+  ///
+  /// In en, this message translates to:
+  /// **'Password reset successfully. Please login with your new password.'**
+  String get passwordResetSuccessfully;
+
+  /// No description provided for @unableToResetPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to reset password. Please try again.'**
+  String get unableToResetPassword;
+
+  /// No description provided for @back.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get back;
+
+  /// No description provided for @date.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get date;
+
+  /// No description provided for @time.
+  ///
+  /// In en, this message translates to:
+  /// **'Time'**
+  String get time;
+
+  /// No description provided for @callerPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Caller Phone'**
+  String get callerPhone;
+
+  /// No description provided for @caseCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Case Code'**
+  String get caseCode;
+
+  /// No description provided for @mechanism.
+  ///
+  /// In en, this message translates to:
+  /// **'Mechanism'**
+  String get mechanism;
+
+  /// No description provided for @severity.
+  ///
+  /// In en, this message translates to:
+  /// **'Severity'**
+  String get severity;
+
+  /// No description provided for @recommendation.
+  ///
+  /// In en, this message translates to:
+  /// **'Recommendation'**
+  String get recommendation;
+
+  /// No description provided for @reasoning.
+  ///
+  /// In en, this message translates to:
+  /// **'Reasoning'**
+  String get reasoning;
+
+  /// No description provided for @name.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get name;
+
+  /// No description provided for @gender.
+  ///
+  /// In en, this message translates to:
+  /// **'Gender'**
+  String get gender;
+
+  /// No description provided for @nationality.
+  ///
+  /// In en, this message translates to:
+  /// **'Nationality'**
+  String get nationality;
+
+  /// No description provided for @id.
+  ///
+  /// In en, this message translates to:
+  /// **'ID'**
+  String get id;
+
+  /// No description provided for @onset.
+  ///
+  /// In en, this message translates to:
+  /// **'Onset'**
+  String get onset;
+
+  /// No description provided for @duration.
+  ///
+  /// In en, this message translates to:
+  /// **'Duration'**
+  String get duration;
+
+  /// No description provided for @associatedSymptoms.
+  ///
+  /// In en, this message translates to:
+  /// **'Associated symptoms'**
+  String get associatedSymptoms;
+
+  /// No description provided for @allergies.
+  ///
+  /// In en, this message translates to:
+  /// **'Allergies'**
+  String get allergies;
+
+  /// No description provided for @medications.
+  ///
+  /// In en, this message translates to:
+  /// **'Medications'**
+  String get medications;
+
+  /// No description provided for @pastHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Past history'**
+  String get pastHistory;
+
+  /// No description provided for @lastMeal.
+  ///
+  /// In en, this message translates to:
+  /// **'Last meal'**
+  String get lastMeal;
+
+  /// No description provided for @events.
+  ///
+  /// In en, this message translates to:
+  /// **'Events'**
+  String get events;
+
+  /// No description provided for @bloodPressure.
+  ///
+  /// In en, this message translates to:
+  /// **'BP (Sys/Dia)'**
+  String get bloodPressure;
+
+  /// No description provided for @heartRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Heart rate'**
+  String get heartRate;
+
+  /// No description provided for @respiratoryRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Respiratory rate'**
+  String get respiratoryRate;
+
+  /// No description provided for @spo2.
+  ///
+  /// In en, this message translates to:
+  /// **'SpO₂'**
+  String get spo2;
+
+  /// No description provided for @temperature.
+  ///
+  /// In en, this message translates to:
+  /// **'Temperature'**
+  String get temperature;
+
+  /// No description provided for @gcs.
+  ///
+  /// In en, this message translates to:
+  /// **'GCS'**
+  String get gcs;
+
+  /// No description provided for @painScore.
+  ///
+  /// In en, this message translates to:
+  /// **'Pain (0-10)'**
+  String get painScore;
+
+  /// No description provided for @generatingReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Generating report...'**
+  String get generatingReport;
+
+  /// No description provided for @caseSavedSuccessfully.
+  ///
+  /// In en, this message translates to:
+  /// **'Case saved successfully'**
+  String get caseSavedSuccessfully;
+
+  /// No description provided for @establishingConnection.
+  ///
+  /// In en, this message translates to:
+  /// **'Establishing connection...'**
+  String get establishingConnection;
+
+  /// No description provided for @continueToFields.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get continueToFields;
+
+  /// No description provided for @betaVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Beta version'**
+  String get betaVersion;
+
+  /// No description provided for @paramedicLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Paramedic Language'**
+  String get paramedicLanguage;
+
+  /// No description provided for @patientLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Patient Language'**
+  String get patientLanguage;
+
+  /// No description provided for @selectPatientLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Select Patient Language'**
+  String get selectPatientLanguage;
+
+  /// No description provided for @pleaseSelectLanguages.
+  ///
+  /// In en, this message translates to:
+  /// **'Please select both languages'**
+  String get pleaseSelectLanguages;
+
+  /// No description provided for @autoDetect.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto Detect'**
+  String get autoDetect;
 }
 
 class _AppLocalizationsDelegate

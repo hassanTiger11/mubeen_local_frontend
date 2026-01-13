@@ -825,4 +825,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get autoDetect => 'Auto Detect';
+
+  @override
+  String get passwordRequirements =>
+      'Password must be at least 6 characters and contain A-Z, a-z, 0-9 and symbols';
 }

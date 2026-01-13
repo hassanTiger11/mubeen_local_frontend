@@ -326,6 +326,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                     },
                             ),
                           ),
+                          const SizedBox(height: 8),
+                          Padding(
+                            padding: const EdgeInsets.only(left: 12),
+                            child: Text(
+                              loc.passwordRequirements,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Colors.grey[600],
+                              ),
+                            ),
+                          ),
                           const SizedBox(height: 20),
                           _buildLabel(loc.accountType),
                           const SizedBox(height: 8),

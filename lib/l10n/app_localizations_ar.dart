@@ -816,4 +816,8 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get autoDetect => 'كشف تلقائي';
+
+  @override
+  String get passwordRequirements =>
+      'يجب أن تكون كلمة المرور 6 أحرف على الأقل وتحتوي على A-Z, a-z, 0-9 ورموز';
 }

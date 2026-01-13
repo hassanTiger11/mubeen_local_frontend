@@ -305,7 +305,8 @@
   "patientLanguage": "لغة المصاب",
   "selectPatientLanguage": "اختر لغة المصاب",
   "pleaseSelectLanguages": "يرجى اختيار اللغتين",
-  "autoDetect": "كشف تلقائي"
+  "autoDetect": "كشف تلقائي",
+  "passwordRequirements": "يجب أن تكون كلمة المرور 6 أحرف على الأقل وتحتوي على A-Z, a-z, 0-9 ورموز"
 }
 
 

@@ -302,7 +302,8 @@
   "patientLanguage": "Patient Language",
   "selectPatientLanguage": "Select Patient Language",
   "pleaseSelectLanguages": "Please select both languages",
-  "autoDetect": "Auto Detect"
+  "autoDetect": "Auto Detect",
+  "passwordRequirements": "Password must be at least 6 characters and contain A-Z, a-z, 0-9 and symbols"
 }
 
 

@@ -1633,6 +1633,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Auto Detect'**
   String get autoDetect;
+
+  /// No description provided for @passwordRequirements.
+  ///
+  /// In en, this message translates to:
+  /// **'Password must be at least 6 characters and contain A-Z, a-z, 0-9 and symbols'**
+  String get passwordRequirements;
 }
 
 class _AppLocalizationsDelegate

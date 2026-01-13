@@ -848,6 +848,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
         _buildTextField(label: loc?.oldPassword ?? 'Old Password', controller: _oldPasswordController, obscureText: true),
         const SizedBox(height: 12),
         _buildTextField(label: loc?.newPassword ?? 'New Password', controller: _newPasswordController, obscureText: true),
+        const SizedBox(height: 8),
+        Padding(
+          padding: const EdgeInsets.only(left: 12),
+          child: Text(
+            loc?.passwordRequirements ?? 'Password must be at least 6 characters and contain A-Z, a-z, 0-9 and symbols',
+            style: TextStyle(
+              fontSize: 12,
+              color: Colors.grey[600],
+            ),
+          ),
+        ),
         const SizedBox(height: 12),
         _buildTextField(label: loc?.confirmNewPassword ?? 'Confirm New Password', controller: _confirmPasswordController, obscureText: true),
         const SizedBox(height: 16),

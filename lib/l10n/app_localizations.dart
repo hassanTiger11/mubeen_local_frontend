@@ -788,6 +788,18 @@ abstract class AppLocalizations {
   /// **'Invalid email address.'**
   String get invalidEmail;
 
+  /// No description provided for @invalidPhoneNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone number must be 9 digits.'**
+  String get invalidPhoneNumber;
+
+  /// No description provided for @invalidReporterPhoneNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Reporter phone number must be 10 digits.'**
+  String get invalidReporterPhoneNumber;
+
   /// No description provided for @invalidPassword.
   ///
   /// In en, this message translates to:

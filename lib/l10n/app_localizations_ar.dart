@@ -370,6 +370,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get invalidEmail => 'عنوان بريد إلكتروني غير صحيح.';
 
   @override
+  String get invalidPhoneNumber => 'رقم الجوال يجب أن يكون 9 أرقام.';
+
+  @override
+  String get invalidReporterPhoneNumber =>
+      'رقم جوال المبلغ يجب أن يكون 10 أرقام.';
+
+  @override
   String get invalidPassword => 'كلمة مرور غير صحيحة.';
 
   @override

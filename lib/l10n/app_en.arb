@@ -158,6 +158,8 @@
   "emailAlreadyRegistered": "This email is already registered.",
   "emailAlreadyInUse": "This email is already in use.",
   "invalidEmail": "Invalid email address.",
+  "invalidPhoneNumber": "Phone number must be 9 digits.",
+  "invalidReporterPhoneNumber": "Reporter phone number must be 10 digits.",
   "invalidPassword": "Invalid password.",
   "passwordTooShort": "Password is too short.",
   "unableToRegister": "Unable to register. Please try again.",

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -149,6 +150,12 @@ class _ReportCaseScreenState extends State<ReportCaseScreen> {
     super.dispose();
   }
 
+  // التحقق من رقم الجوال (10 أرقام بالضبط)
+  bool _isValidPhone(String phone) {
+    final phoneRegex = RegExp(r'^\d{10}$');
+    return phoneRegex.hasMatch(phone);
+  }
+
   Future<void> _submitReport() async {
     if (_isSubmitting) return;
     
@@ -184,6 +191,12 @@ class _ReportCaseScreenState extends State<ReportCaseScreen> {
       if (reporterPhone.isEmpty) {
         setState(() {
           _bannerError = loc?.pleaseEnterReporterPhone ?? 'Please enter reporter phone number.';
+        });
+        return;
+      }
+      if (!_isValidPhone(reporterPhone)) {
+        setState(() {
+          _bannerError = loc?.invalidReporterPhoneNumber ?? 'Reporter phone number must be 10 digits.';
         });
         return;
       }
@@ -748,6 +761,10 @@ class _ReportCaseScreenState extends State<ReportCaseScreen> {
                         child: TextField(
                           controller: _reporterPhoneController,
                           keyboardType: TextInputType.phone,
+                          inputFormatters: [
+                            FilteringTextInputFormatter.digitsOnly,
+                            LengthLimitingTextInputFormatter(10),
+                          ],
                           decoration: InputDecoration(
                             hintText: loc?.pleaseEnterReporterPhone ?? 'Please enter reporter phone number',
                             hintStyle: TextStyle(color: Colors.grey[500]),

@@ -372,6 +372,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get invalidEmail => 'Invalid email address.';
 
   @override
+  String get invalidPhoneNumber => 'Phone number must be 9 digits.';
+
+  @override
+  String get invalidReporterPhoneNumber =>
+      'Reporter phone number must be 10 digits.';
+
+  @override
   String get invalidPassword => 'Invalid password.';
 
   @override

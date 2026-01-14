@@ -51,7 +51,7 @@ flutter run
 
 **الملف:** `android/app/build.gradle.kts`
 ```kotlin
-applicationId = "com.example.musaf_flutter_app"
+applicationId = "com.mubeen.mubeen"
 ```
 
 إذا قمت بتقييد API Key حسب Package Name، تأكد من أن Package Name يطابق تماماً.

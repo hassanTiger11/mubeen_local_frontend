@@ -80,6 +80,12 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  // التحقق من تنسيق البريد الإلكتروني
+  bool _isValidEmail(String email) {
+    final emailRegex = RegExp(r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$');
+    return emailRegex.hasMatch(email);
+  }
+
   Future<void> _handleLogin() async {
     if (_isSubmitting) return;
     FocusScope.of(context).unfocus();
@@ -89,7 +95,9 @@ class _LoginScreenState extends State<LoginScreen> {
     final password = _passwordController.text;
 
     setState(() {
-      _emailError = email.isEmpty ? loc.pleaseEnterEmail : null;
+      _emailError = email.isEmpty 
+          ? loc.pleaseEnterEmail 
+          : (!_isValidEmail(email) ? loc.invalidEmail : null);
       _passwordError = password.isEmpty ? loc.pleaseEnterPassword : null;
       _bannerError = null;
     });

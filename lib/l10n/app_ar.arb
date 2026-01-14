@@ -161,6 +161,8 @@
   "emailAlreadyRegistered": "هذا البريد الإلكتروني مسجل بالفعل.",
   "emailAlreadyInUse": "هذا البريد الإلكتروني مستخدم بالفعل.",
   "invalidEmail": "عنوان بريد إلكتروني غير صحيح.",
+  "invalidPhoneNumber": "رقم الجوال يجب أن يكون 9 أرقام.",
+  "invalidReporterPhoneNumber": "رقم جوال المبلغ يجب أن يكون 10 أرقام.",
   "invalidPassword": "كلمة مرور غير صحيحة.",
   "passwordTooShort": "كلمة المرور قصيرة جداً.",
   "unableToRegister": "تعذر التسجيل. يرجى المحاولة مرة أخرى.",

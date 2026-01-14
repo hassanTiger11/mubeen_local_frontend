@@ -54,6 +54,18 @@ class _RegisterScreenState extends State<RegisterScreen> {
     super.dispose();
   }
 
+  // التحقق من تنسيق البريد الإلكتروني
+  bool _isValidEmail(String email) {
+    final emailRegex = RegExp(r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$');
+    return emailRegex.hasMatch(email);
+  }
+
+  // التحقق من رقم الجوال (9 أرقام بالضبط)
+  bool _isValidPhone(String phone) {
+    final phoneRegex = RegExp(r'^\d{9}$');
+    return phoneRegex.hasMatch(phone);
+  }
+
   Future<void> _handleRegister() async {
     if (_isSubmitting) return;
     FocusScope.of(context).unfocus();
@@ -67,9 +79,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
     setState(() {
       _userNameError = userName.isEmpty ? loc.pleaseEnterFullName : null;
-      _emailError = email.isEmpty ? loc.pleaseEnterEmail : null;
+      _emailError = email.isEmpty 
+          ? loc.pleaseEnterEmail 
+          : (!_isValidEmail(email) ? loc.invalidEmail : null);
       _nationalIdError = nationalId.isEmpty ? loc.pleaseEnterId : null;
-      _phoneError = phone.isEmpty ? loc.pleaseEnterPhoneNumber : null;
+      _phoneError = phone.isEmpty 
+          ? loc.pleaseEnterPhoneNumber 
+          : (!_isValidPhone(phone) ? loc.invalidPhoneNumber : null);
       _passwordError = password.isEmpty ? loc.pleaseEnterPassword : null;
       _membershipError = _membershipType == null ? loc.pleaseSelectAccountType : null;
       _bannerError = null;
@@ -84,7 +100,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     });
 
     try {
-      final result = await _frappeClient.register(
+      await _frappeClient.register(
         fullName: userName,
         email: email,
         nationalId: nationalId,

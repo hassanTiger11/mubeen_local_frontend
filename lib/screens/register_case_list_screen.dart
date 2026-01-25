@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
@@ -26,13 +27,38 @@ class _RegisterCaseListScreenState extends State<RegisterCaseListScreen> {
   String? _bannerError;
   List<Map<String, dynamic>> _reportCases = [];
   Position? _currentPosition;
+
+  // #region agent log helper
+  static void _writeLog(String jsonLine) {
+    try {
+      // Use device-accessible temporary directory
+      final tempDir = Directory.systemTemp;
+      final logFile = File('${tempDir.path}/debug.log');
+      logFile.writeAsStringSync(jsonLine, mode: FileMode.append);
+      // Also print to console for immediate visibility
+      debugPrint('DEBUG_LOG: $jsonLine');
+    } catch (e) {
+      debugPrint('DEBUG LOG ERROR: $e');
+      // Fallback: print the log directly to console
+      debugPrint('DEBUG_LOG_FALLBACK: $jsonLine');
+    }
+  }
+  // #endregion
   @override
   void initState() {
     super.initState();
+    // #region agent log
+    final initTime = DateTime.now().millisecondsSinceEpoch;
+    _writeLog('{"id":"log_${initTime}_init","timestamp":$initTime,"location":"register_case_list_screen.dart:41","message":"initState called","data":{"hypothesisId":"A","runId":"run1","sessionId":"debug-session"}}\n');
+    // #endregion
     _initClient();
   }
 
   Future<void> _initClient() async {
+    // #region agent log
+    final initClientStart = DateTime.now().millisecondsSinceEpoch;
+    _writeLog('{"id":"log_${initClientStart}_ic1","timestamp":$initClientStart,"location":"register_case_list_screen.dart:55","message":"_initClient entry","data":{"hypothesisId":"A","runId":"run1","sessionId":"debug-session"}}\n');
+    // #endregion
     final prefs = await SharedPreferences.getInstance();
     final token = prefs.getString(_kAuthTokenKey);
     final userJson = prefs.getString(_kUserDataKey);
@@ -59,36 +85,32 @@ class _RegisterCaseListScreenState extends State<RegisterCaseListScreen> {
       }
     }
     
-    await _getCurrentLocation();
-    
     setState(() {
       _client = client;
     });
     
-    // Load cases after client is set
+    // Load cases immediately without waiting for location
     if (mounted) {
       await _loadCases();
     }
+    
+    // Fetch location in background (non-blocking)
+    _getCurrentLocation();
   }
 
   Future<void> _getCurrentLocation() async {
     // #region agent log
     final locStartTime = DateTime.now().millisecondsSinceEpoch;
-    try {
-      final logFile = File(r'c:\Users\hsnnm\dev\mubeen\Mubeen-Flutter-App\.cursor\debug.log');
-      await logFile.writeAsString('{"id":"log_${locStartTime}_o","timestamp":$locStartTime,"location":"register_case_list_screen.dart:73","message":"_getCurrentLocation entry","data":{"hypothesisId":"E","runId":"run1","sessionId":"debug-session"}}\n', mode: FileMode.append);
-    } catch (_) {}
+    _writeLog('{"id":"log_${locStartTime}_o","timestamp":$locStartTime,"location":"register_case_list_screen.dart:108","message":"_getCurrentLocation entry","data":{"hypothesisId":"E","runId":"run1","sessionId":"debug-session"}}\n');
     // #endregion
     try {
       bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
       if (!serviceEnabled) {
         // #region agent log
         final locEndTime = DateTime.now().millisecondsSinceEpoch;
-        try {
-          final logFile = File(r'c:\Users\hsnnm\dev\mubeen\Mubeen-Flutter-App\.cursor\debug.log');
-          await logFile.writeAsString('{"id":"log_${locEndTime}_p","timestamp":$locEndTime,"location":"register_case_list_screen.dart:77","message":"_getCurrentLocation exit - service disabled","data":{"hypothesisId":"E","runId":"run1","sessionId":"debug-session"}}\n', mode: FileMode.append);
-        } catch (_) {}
+        _writeLog('{"id":"log_${locEndTime}_p","timestamp":$locEndTime,"location":"register_case_list_screen.dart:114","message":"_getCurrentLocation exit - service disabled, using fallback","data":{"hypothesisId":"E","runId":"run1","sessionId":"debug-session"}}\n');
         // #endregion
+        _useFallbackLocation();
         return;
       }
 
@@ -98,11 +120,9 @@ class _RegisterCaseListScreenState extends State<RegisterCaseListScreen> {
         if (permission == LocationPermission.denied) {
           // #region agent log
           final locEndTime = DateTime.now().millisecondsSinceEpoch;
-          try {
-            final logFile = File(r'c:\Users\hsnnm\dev\mubeen\Mubeen-Flutter-App\.cursor\debug.log');
-            await logFile.writeAsString('{"id":"log_${locEndTime}_q","timestamp":$locEndTime,"location":"register_case_list_screen.dart:84","message":"_getCurrentLocation exit - permission denied","data":{"hypothesisId":"E","runId":"run1","sessionId":"debug-session"}}\n', mode: FileMode.append);
-          } catch (_) {}
+          _writeLog('{"id":"log_${locEndTime}_q","timestamp":$locEndTime,"location":"register_case_list_screen.dart:123","message":"_getCurrentLocation exit - permission denied, using fallback","data":{"hypothesisId":"E","runId":"run1","sessionId":"debug-session"}}\n');
           // #endregion
+          _useFallbackLocation();
           return;
         }
       }
@@ -110,25 +130,26 @@ class _RegisterCaseListScreenState extends State<RegisterCaseListScreen> {
       if (permission == LocationPermission.deniedForever) {
         // #region agent log
         final locEndTime = DateTime.now().millisecondsSinceEpoch;
-        try {
-          final logFile = File(r'c:\Users\hsnnm\dev\mubeen\Mubeen-Flutter-App\.cursor\debug.log');
-          await logFile.writeAsString('{"id":"log_${locEndTime}_r","timestamp":$locEndTime,"location":"register_case_list_screen.dart:88","message":"_getCurrentLocation exit - permission denied forever","data":{"hypothesisId":"E","runId":"run1","sessionId":"debug-session"}}\n', mode: FileMode.append);
-        } catch (_) {}
+        _writeLog('{"id":"log_${locEndTime}_r","timestamp":$locEndTime,"location":"register_case_list_screen.dart:135","message":"_getCurrentLocation exit - permission denied forever, using fallback","data":{"hypothesisId":"E","runId":"run1","sessionId":"debug-session"}}\n');
         // #endregion
+        _useFallbackLocation();
         return;
       }
 
+      // Add timeout to prevent hanging forever (10 seconds)
       Position position = await Geolocator.getCurrentPosition(
         desiredAccuracy: LocationAccuracy.high,
+      ).timeout(
+        const Duration(seconds: 10),
+        onTimeout: () {
+          throw TimeoutException('Location fetch timed out after 10 seconds');
+        },
       );
       
       // #region agent log
       final locEndTime = DateTime.now().millisecondsSinceEpoch;
       final locDuration = locEndTime - locStartTime;
-      try {
-        final logFile = File(r'c:\Users\hsnnm\dev\mubeen\Mubeen-Flutter-App\.cursor\debug.log');
-        await logFile.writeAsString('{"id":"log_${locEndTime}_s","timestamp":$locEndTime,"location":"register_case_list_screen.dart:92","message":"_getCurrentLocation exit success","data":{"hypothesisId":"E","runId":"run1","sessionId":"debug-session","locDurationMs":$locDuration}}\n', mode: FileMode.append);
-      } catch (_) {}
+      _writeLog('{"id":"log_${locEndTime}_s","timestamp":$locEndTime,"location":"register_case_list_screen.dart:143","message":"_getCurrentLocation exit success","data":{"hypothesisId":"E","runId":"run1","sessionId":"debug-session","locDurationMs":$locDuration}}\n');
       // #endregion
       if (mounted) {
         setState(() {
@@ -138,23 +159,41 @@ class _RegisterCaseListScreenState extends State<RegisterCaseListScreen> {
     } catch (e) {
       // #region agent log
       final locEndTime = DateTime.now().millisecondsSinceEpoch;
-      try {
-        final logFile = File(r'c:\Users\hsnnm\dev\mubeen\Mubeen-Flutter-App\.cursor\debug.log');
-        final errorStr = e.toString().replaceAll('"', '\\"');
-        await logFile.writeAsString('{"id":"log_${locEndTime}_t","timestamp":$locEndTime,"location":"register_case_list_screen.dart:101","message":"_getCurrentLocation exit error","data":{"hypothesisId":"E","runId":"run1","sessionId":"debug-session","error":"$errorStr"}}\n', mode: FileMode.append);
-      } catch (_) {}
+      final errorStr = e.toString().replaceAll('"', '\\"').replaceAll('\n', '\\n');
+      _writeLog('{"id":"log_${locEndTime}_t","timestamp":$locEndTime,"location":"register_case_list_screen.dart:157","message":"_getCurrentLocation exit error, using fallback","data":{"hypothesisId":"E","runId":"run1","sessionId":"debug-session","error":"$errorStr"}}\n');
       // #endregion
-      // Silently fail - distance calculation will show N/A
+      // Use fallback location when GPS fails
+      _useFallbackLocation();
+    }
+  }
+
+  // Helper method to set fallback location
+  void _useFallbackLocation() {
+    // Fallback coordinates from Google Maps link
+    final fallbackPosition = Position(
+      latitude: 24.7111886,
+      longitude: 46.6708261,
+      timestamp: DateTime.now(),
+      accuracy: 100.0,
+      altitude: 0.0,
+      heading: 0.0,
+      speed: 0.0,
+      speedAccuracy: 0.0,
+      altitudeAccuracy: 0.0,
+      headingAccuracy: 0.0,
+    );
+    
+    if (mounted) {
+      setState(() {
+        _currentPosition = fallbackPosition;
+      });
     }
   }
 
   Future<void> _loadCases() async {
     // #region agent log
     final loadStartTime = DateTime.now().millisecondsSinceEpoch;
-    try {
-      final logFile = File(r'c:\Users\hsnnm\dev\mubeen\Mubeen-Flutter-App\.cursor\debug.log');
-      await logFile.writeAsString('{"id":"log_${loadStartTime}_i","timestamp":$loadStartTime,"location":"register_case_list_screen.dart:151","message":"_loadCases entry","data":{"hypothesisId":"A","runId":"run1","sessionId":"debug-session"}}\n', mode: FileMode.append);
-    } catch (_) {}
+    _writeLog('{"id":"log_${loadStartTime}_i","timestamp":$loadStartTime,"location":"register_case_list_screen.dart:189","message":"_loadCases entry","data":{"hypothesisId":"A","runId":"run1","sessionId":"debug-session"}}\n');
     // #endregion
     if (_client == null) {
       final loc = AppLocalizations.of(context);
@@ -173,20 +212,14 @@ class _RegisterCaseListScreenState extends State<RegisterCaseListScreen> {
     try {
       // #region agent log
       final beforeGetAllTime = DateTime.now().millisecondsSinceEpoch;
-      try {
-        final logFile = File(r'c:\Users\hsnnm\dev\mubeen\Mubeen-Flutter-App\.cursor\debug.log');
-        await logFile.writeAsString('{"id":"log_${beforeGetAllTime}_j","timestamp":$beforeGetAllTime,"location":"register_case_list_screen.dart:168","message":"Before getAllReportCases call","data":{"hypothesisId":"A","runId":"run1","sessionId":"debug-session"}}\n', mode: FileMode.append);
-      } catch (_) {}
+      _writeLog('{"id":"log_${beforeGetAllTime}_j","timestamp":$beforeGetAllTime,"location":"register_case_list_screen.dart:204","message":"Before getAllReportCases call","data":{"hypothesisId":"A","runId":"run1","sessionId":"debug-session"}}\n');
       // #endregion
       // Use getAllReportCases to show all available cases (not filtered by user)
       final cases = await _client!.getAllReportCases();
       // #region agent log
       final afterGetAllTime = DateTime.now().millisecondsSinceEpoch;
       final getAllDuration = afterGetAllTime - beforeGetAllTime;
-      try {
-        final logFile = File(r'c:\Users\hsnnm\dev\mubeen\Mubeen-Flutter-App\.cursor\debug.log');
-        await logFile.writeAsString('{"id":"log_${afterGetAllTime}_k","timestamp":$afterGetAllTime,"location":"register_case_list_screen.dart:169","message":"After getAllReportCases call","data":{"hypothesisId":"A","runId":"run1","sessionId":"debug-session","getAllDurationMs":$getAllDuration,"casesCount":${cases.length}}}\n', mode: FileMode.append);
-      } catch (_) {}
+      _writeLog('{"id":"log_${afterGetAllTime}_k","timestamp":$afterGetAllTime,"location":"register_case_list_screen.dart:212","message":"After getAllReportCases call","data":{"hypothesisId":"A","runId":"run1","sessionId":"debug-session","getAllDurationMs":$getAllDuration,"casesCount":${cases.length}}}\n');
       // #endregion
       if (!mounted) return;
       setState(() {
@@ -197,10 +230,7 @@ class _RegisterCaseListScreenState extends State<RegisterCaseListScreen> {
       // #region agent log
       final loadEndTime = DateTime.now().millisecondsSinceEpoch;
       final totalLoadDuration = loadEndTime - loadStartTime;
-      try {
-        final logFile = File(r'c:\Users\hsnnm\dev\mubeen\Mubeen-Flutter-App\.cursor\debug.log');
-        await logFile.writeAsString('{"id":"log_${loadEndTime}_l","timestamp":$loadEndTime,"location":"register_case_list_screen.dart:174","message":"_loadCases exit success","data":{"hypothesisId":"A","runId":"run1","sessionId":"debug-session","totalLoadDurationMs":$totalLoadDuration}}\n', mode: FileMode.append);
-      } catch (_) {}
+      _writeLog('{"id":"log_${loadEndTime}_l","timestamp":$loadEndTime,"location":"register_case_list_screen.dart:226","message":"_loadCases exit success","data":{"hypothesisId":"A","runId":"run1","sessionId":"debug-session","totalLoadDurationMs":$totalLoadDuration}}\n');
       // #endregion
     } on FrappeAuthException catch (e) {
       if (!mounted) return;
@@ -211,11 +241,8 @@ class _RegisterCaseListScreenState extends State<RegisterCaseListScreen> {
       });
       // #region agent log
       final errorTime = DateTime.now().millisecondsSinceEpoch;
-      try {
-        final logFile = File(r'c:\Users\hsnnm\dev\mubeen\Mubeen-Flutter-App\.cursor\debug.log');
-        final errorStr = e.message.replaceAll('"', '\\"');
-        await logFile.writeAsString('{"id":"log_${errorTime}_m","timestamp":$errorTime,"location":"register_case_list_screen.dart:175","message":"_loadCases exit error","data":{"hypothesisId":"A","runId":"run1","sessionId":"debug-session","error":"$errorStr"}}\n', mode: FileMode.append);
-      } catch (_) {}
+      final errorStr = e.message.replaceAll('"', '\\"').replaceAll('\n', '\\n');
+      _writeLog('{"id":"log_${errorTime}_m","timestamp":$errorTime,"location":"register_case_list_screen.dart:235","message":"_loadCases exit error","data":{"hypothesisId":"A","runId":"run1","sessionId":"debug-session","error":"$errorStr"}}\n');
       // #endregion
     } catch (e) {
       if (!mounted) return;
@@ -226,11 +253,8 @@ class _RegisterCaseListScreenState extends State<RegisterCaseListScreen> {
       });
       // #region agent log
       final errorTime = DateTime.now().millisecondsSinceEpoch;
-      try {
-        final logFile = File(r'c:\Users\hsnnm\dev\mubeen\Mubeen-Flutter-App\.cursor\debug.log');
-        final errorStr = e.toString().replaceAll('"', '\\"');
-        await logFile.writeAsString('{"id":"log_${errorTime}_n","timestamp":$errorTime,"location":"register_case_list_screen.dart:182","message":"_loadCases exit exception","data":{"hypothesisId":"A","runId":"run1","sessionId":"debug-session","error":"$errorStr"}}\n', mode: FileMode.append);
-      } catch (_) {}
+      final errorStr = e.toString().replaceAll('"', '\\"').replaceAll('\n', '\\n');
+      _writeLog('{"id":"log_${errorTime}_n","timestamp":$errorTime,"location":"register_case_list_screen.dart:250","message":"_loadCases exit exception","data":{"hypothesisId":"A","runId":"run1","sessionId":"debug-session","error":"$errorStr"}}\n');
       // #endregion
     }
   }

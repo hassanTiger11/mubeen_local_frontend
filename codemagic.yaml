@@ -23,6 +23,12 @@ workflows:
       - name: Install CocoaPods dependencies
         script: |
           cd ios && pod install
+      - name: Fetch iOS code signing files (App Store Distribution)
+        script: |
+          app-store-connect fetch-signing-files "$APP_ID" \
+            --type IOS_APP_STORE \
+            --create \
+            --platform IOS
       - name: Set up code signing settings on Xcode project
         script: |
           xcode-project use-profiles

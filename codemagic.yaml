@@ -23,11 +23,18 @@ workflows:
       - name: Install CocoaPods dependencies
         script: |
           cd ios && pod install
+      - name: Fetch iOS code signing files (App Store Distribution)
+        script: |
+          app-store-connect fetch-signing-files "$APP_ID" \
+            --type IOS_APP_STORE \
+            --create \
+            --platform IOS \
+            --issuer-id @env:APP_STORE_CONNECT_ISSUER_ID \
+            --key-id @env:APP_STORE_CONNECT_KEY_IDENTIFIER \
+            --private-key @env:APP_STORE_CONNECT_PRIVATE_KEY
       - name: Set up code signing settings on Xcode project
         script: |
-          xcode-project use-profiles \
-            --type IOS_APP_STORE \
-            --create
+          xcode-project use-profiles
       - name: Build ipa for distribution
         script: |
           flutter build ipa --release \

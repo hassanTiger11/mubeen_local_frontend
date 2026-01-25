@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
@@ -872,9 +873,24 @@ class FrappeClient {
   }
 
   Future<List<Map<String, dynamic>>> getAllReportCases() async {
+    // #region agent log
+    final startTime = DateTime.now().millisecondsSinceEpoch;
+    try {
+      final logFile = File(r'c:\Users\hsnnm\dev\mubeen\Mubeen-Flutter-App\.cursor\debug.log');
+      await logFile.writeAsString('{"id":"log_${startTime}_a","timestamp":$startTime,"location":"frappe_client.dart:874","message":"getAllReportCases entry","data":{"hypothesisId":"A","runId":"run1","sessionId":"debug-session"}}\n', mode: FileMode.append);
+    } catch (_) {}
+    // #endregion
     final uri = _buildUri('/api/method/musaf.api.main_chat_flutter.get_all_report_cases');
 
     http.Response response;
+    // #region agent log
+    final beforeRequestTime = DateTime.now().millisecondsSinceEpoch;
+    try {
+      final logFile = File(r'c:\Users\hsnnm\dev\mubeen\Mubeen-Flutter-App\.cursor\debug.log');
+      final uriStr = uri.toString();
+      await logFile.writeAsString('{"id":"log_${beforeRequestTime}_b","timestamp":$beforeRequestTime,"location":"frappe_client.dart:879","message":"Before HTTP GET request","data":{"hypothesisId":"A","runId":"run1","sessionId":"debug-session","uri":"$uriStr"}}\n', mode: FileMode.append);
+    } catch (_) {}
+    // #endregion
     try {
       response = await _http
           .get(
@@ -882,11 +898,42 @@ class FrappeClient {
             headers: _buildHeaders(),
           )
           .timeout(const Duration(seconds: 20));
+      // #region agent log
+      final afterRequestTime = DateTime.now().millisecondsSinceEpoch;
+      final requestDuration = afterRequestTime - beforeRequestTime;
+      try {
+        final logFile = File(r'c:\Users\hsnnm\dev\mubeen\Mubeen-Flutter-App\.cursor\debug.log');
+        await logFile.writeAsString('{"id":"log_${afterRequestTime}_c","timestamp":$afterRequestTime,"location":"frappe_client.dart:884","message":"After HTTP GET request","data":{"hypothesisId":"A","runId":"run1","sessionId":"debug-session","statusCode":${response.statusCode},"requestDurationMs":$requestDuration,"responseBodyLength":${response.body.length}}}\n', mode: FileMode.append);
+      } catch (_) {}
+      // #endregion
     } catch (e) {
+      // #region agent log
+      final errorTime = DateTime.now().millisecondsSinceEpoch;
+      try {
+        final logFile = File(r'c:\Users\hsnnm\dev\mubeen\Mubeen-Flutter-App\.cursor\debug.log');
+        final errorStr = e.toString().replaceAll('"', '\\"');
+        await logFile.writeAsString('{"id":"log_${errorTime}_d","timestamp":$errorTime,"location":"frappe_client.dart:886","message":"HTTP GET error","data":{"hypothesisId":"A","runId":"run1","sessionId":"debug-session","error":"$errorStr"}}\n', mode: FileMode.append);
+      } catch (_) {}
+      // #endregion
       throw FrappeAuthException('Connection error while fetching all report cases: ${e.toString()}');
     }
 
+    // #region agent log
+    final beforeParseTime = DateTime.now().millisecondsSinceEpoch;
+    try {
+      final logFile = File(r'c:\Users\hsnnm\dev\mubeen\Mubeen-Flutter-App\.cursor\debug.log');
+      await logFile.writeAsString('{"id":"log_${beforeParseTime}_e","timestamp":$beforeParseTime,"location":"frappe_client.dart:889","message":"Before JSON decode","data":{"hypothesisId":"D","runId":"run1","sessionId":"debug-session"}}\n', mode: FileMode.append);
+    } catch (_) {}
+    // #endregion
     final payload = _decodeJsonBody(response.body);
+    // #region agent log
+    final afterParseTime = DateTime.now().millisecondsSinceEpoch;
+    final parseDuration = afterParseTime - beforeParseTime;
+    try {
+      final logFile = File(r'c:\Users\hsnnm\dev\mubeen\Mubeen-Flutter-App\.cursor\debug.log');
+      await logFile.writeAsString('{"id":"log_${afterParseTime}_f","timestamp":$afterParseTime,"location":"frappe_client.dart:889","message":"After JSON decode","data":{"hypothesisId":"D","runId":"run1","sessionId":"debug-session","parseDurationMs":$parseDuration}}\n', mode: FileMode.append);
+    } catch (_) {}
+    // #endregion
     if (response.statusCode != 200) {
       final message = _extractMessage(payload) ?? 'Unable to fetch all report cases.';
       throw FrappeAuthException(message);
@@ -898,9 +945,27 @@ class FrappeClient {
 
     final message = payload['message'];
     if (message is Map<String, dynamic> && message['cases'] is List) {
+      // #region agent log
+      final endTime = DateTime.now().millisecondsSinceEpoch;
+      final totalDuration = endTime - startTime;
+      final casesCount = (message['cases'] as List).length;
+      try {
+        final logFile = File(r'c:\Users\hsnnm\dev\mubeen\Mubeen-Flutter-App\.cursor\debug.log');
+        await logFile.writeAsString('{"id":"log_${endTime}_g","timestamp":$endTime,"location":"frappe_client.dart:901","message":"getAllReportCases exit","data":{"hypothesisId":"A","runId":"run1","sessionId":"debug-session","totalDurationMs":$totalDuration,"casesCount":$casesCount}}\n', mode: FileMode.append);
+      } catch (_) {}
+      // #endregion
       return List<Map<String, dynamic>>.from(message['cases']);
     }
     if (payload['cases'] is List) {
+      // #region agent log
+      final endTime = DateTime.now().millisecondsSinceEpoch;
+      final totalDuration = endTime - startTime;
+      final casesCount = (payload['cases'] as List).length;
+      try {
+        final logFile = File(r'c:\Users\hsnnm\dev\mubeen\Mubeen-Flutter-App\.cursor\debug.log');
+        await logFile.writeAsString('{"id":"log_${endTime}_h","timestamp":$endTime,"location":"frappe_client.dart:904","message":"getAllReportCases exit","data":{"hypothesisId":"A","runId":"run1","sessionId":"debug-session","totalDurationMs":$totalDuration,"casesCount":$casesCount}}\n', mode: FileMode.append);
+      } catch (_) {}
+      // #endregion
       return List<Map<String, dynamic>>.from(payload['cases']);
     }
 

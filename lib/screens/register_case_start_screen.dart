@@ -497,11 +497,7 @@ class _RegisterCaseStartScreenState extends State<RegisterCaseStartScreen> {
       child: Scaffold(
         body: Container(
           decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [Colors.white, Color(0xFF8EC9E4)],
-            ),
+            color: Colors.white,
           ),
           child: SafeArea(
             child: Column(
@@ -579,14 +575,7 @@ class _RegisterCaseStartScreenState extends State<RegisterCaseStartScreen> {
                           width: double.infinity,
                           padding: const EdgeInsets.all(32),
                           decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: [
-                                Colors.white.withOpacity(0.6),
-                                Colors.white.withOpacity(0.0),
-                              ],
-                            ),
+                            color: Colors.white,
                             borderRadius: BorderRadius.circular(17),
                           ),
                           child: SingleChildScrollView(

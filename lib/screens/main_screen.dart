@@ -95,11 +95,7 @@ class _MainScreenState extends State<MainScreen> {
         backgroundColor: Colors.transparent,
         body: Container(
           decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [Colors.white, Color(0xFF8EC9E4)],
-            ),
+            color: Colors.white,
           ),
           child: SafeArea(
             child: Column(
@@ -109,7 +105,24 @@ class _MainScreenState extends State<MainScreen> {
                 ),
                 // Fixed Bottom Navigation Bar
                 Container(
-                  padding: const EdgeInsets.only(bottom: 8),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.15),
+                        blurRadius: 20,
+                        offset: const Offset(0, -5),
+                        spreadRadius: 0,
+                      ),
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.1),
+                        blurRadius: 10,
+                        offset: const Offset(0, -2),
+                        spreadRadius: 0,
+                      ),
+                    ],
+                  ),
+                  padding: const EdgeInsets.only(bottom: 8, top: 8),
                   child: SafeArea(
                     top: false,
                     child: Row(
@@ -139,14 +152,14 @@ class _MainScreenState extends State<MainScreen> {
         children: [
           Icon(
             icon,
-            color: isSelected ? Colors.black87 : Colors.white,
+            color: isSelected ? Colors.black : Colors.grey[600],
             size: isSelected ? 26 : 24,
           ),
           const SizedBox(height: 4),
           Text(
             label,
             style: TextStyle(
-              color: isSelected ? Colors.black87 : Colors.white,
+              color: isSelected ? Colors.black : Colors.grey[600],
               fontSize: 12,
               fontWeight: isSelected ? FontWeight.w700 : FontWeight.w400,
             ),

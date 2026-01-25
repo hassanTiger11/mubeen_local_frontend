@@ -364,11 +364,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
     return Scaffold(
       body: Container(
         decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Colors.white, Color(0xFF8EC9E4)],
-          ),
+          color: Colors.white,
         ),
         child: SafeArea(
           child: Column(

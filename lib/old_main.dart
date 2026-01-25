@@ -1,0 +1,92 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'l10n/app_localizations.dart';
+import 'screens/splash_screen.dart';
+
+const String _kLanguageKey = 'app_language';
+
+final GlobalKey<_MyAppState> _appStateKey = GlobalKey<_MyAppState>();
+
+void main() {
+  runApp(MyApp(key: _appStateKey));
+}
+
+class MyApp extends StatefulWidget {
+  const MyApp({super.key});
+
+  @override
+  State<MyApp> createState() => _MyAppState();
+}
+
+class _MyAppState extends State<MyApp> {
+  Locale _locale = const Locale('en');
+
+  _MyAppState() : super();
+
+  @override
+  void initState() {
+    super.initState();
+    _loadLanguage();
+}
+
+  Future<void> _loadLanguage() async {
+    final prefs = await SharedPreferences.getInstance();
+    final languageCode = prefs.getString(_kLanguageKey) ?? 'en';
+    setState(() {
+      _locale = Locale(languageCode);
+    });
+  }
+
+  Future<void> changeLanguage(Locale locale) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_kLanguageKey, locale.languageCode);
+    setState(() {
+      _locale = locale;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Mubeen',
+      debugShowCheckedModeBanner: false,
+      locale: _locale,
+      builder: (context, child) {
+        final loc = AppLocalizations.of(context);
+        // إظهار شريط يوضح أن النسخة تجريبية في أعلى التطبيق
+        final appChild = child ?? const SizedBox.shrink();
+        return Banner(
+          message: loc?.betaVersion ?? 'Beta version',
+          location: BannerLocation.topStart,
+          color: Colors.redAccent,
+          textStyle: const TextStyle(
+            fontWeight: FontWeight.w700,
+            fontSize: 10,
+          ),
+          child: appChild,
+        );
+      },
+      localizationsDelegates: const [
+        AppLocalizations.delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      supportedLocales: AppLocalizations.supportedLocales,
+      theme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF8EC9E4)),
+        useMaterial3: true,
+        fontFamily: 'Roboto',
+      ),
+      home: const SplashScreen(),
+    );
+  }
+}
+
+Future<void> changeAppLanguage(Locale locale) async {
+  final appState = _appStateKey.currentState;
+  if (appState != null) {
+    await appState.changeLanguage(locale);
+  }
+}

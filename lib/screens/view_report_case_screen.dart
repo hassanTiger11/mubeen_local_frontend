@@ -98,11 +98,7 @@ class _ViewReportedCaseScreenState extends State<ViewReportedCaseScreen> {
     return Scaffold(
       body: Container(
         decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Colors.white, Color(0xFF8EC9E4)],
-          ),
+          color: Colors.white,
         ),
         child: SafeArea(
           child: Column(
@@ -193,14 +189,7 @@ class _ViewReportedCaseScreenState extends State<ViewReportedCaseScreen> {
             height: 169,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
             decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  Colors.white,
-                  Colors.white.withValues(alpha: 0.0),
-                ],
-              ),
+              color: Colors.white,
               borderRadius: BorderRadius.circular(17),
               border: Border.all(
                 color: const Color(0xFF8EC9E4),

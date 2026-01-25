@@ -7,7 +7,7 @@ workflows:
       groups:
         - app_store_credentials # Add this group in Codemagic UI with your Apple ID credentials
       vars:
-        APP_ID: "com.example.musafFlutterApp" # Your bundle ID - update if you change it
+        APP_ID: "com.neoqalam.mubeen" # Your bundle ID
         XCODE_WORKSPACE: "ios/Runner.xcworkspace"
         XCODE_SCHEME: "Runner"
         FLUTTER_BUILD_MODE: "release"
@@ -34,7 +34,7 @@ workflows:
     publishing:
       email:
         recipients:
-          - your-email@example.com # TODO: Replace with your actual email address
+          - hsn.nmr.0001@gmail.com
         notify:
           success: true
           failure: true

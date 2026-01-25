@@ -3,6 +3,8 @@ workflows:
     name: iOS Workflow
     max_build_duration: 120
     instance_type: mac_mini_m1
+    integrations:
+      app_store_connect: codemagic
     environment:
       groups:
         - app_store_credentials # Add this group in Codemagic UI with your Apple ID credentials
@@ -44,7 +46,7 @@ workflows:
         auth: integration
         
         # Set to true to automatically upload to TestFlight after build
-        submit_to_testflight: false  # Change to true after setting up App Store Connect API key
+        submit_to_testflight: true  # Automatically upload to TestFlight
         
         # Optional: Add TestFlight beta group names here
         # beta_groups:

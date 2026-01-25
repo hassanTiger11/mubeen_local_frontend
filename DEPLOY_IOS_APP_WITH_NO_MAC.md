@@ -36,6 +36,7 @@ You'll need this for Codemagic to access App Store Connect:
 4. Under **App-Specific Passwords**, click **Generate Password**
 5. Name it "Codemagic" or similar
 6. **Copy and save this password** - you'll need it in Step 4
+codemagic passwrod: "uvqq-eits-vjxg-vghd"
 
 ---
 

@@ -31,11 +31,22 @@ class _MyAppState extends State<MyApp> {
 }
 
   Future<void> _loadLanguage() async {
-    final prefs = await SharedPreferences.getInstance();
-    final languageCode = prefs.getString(_kLanguageKey) ?? 'en';
-    setState(() {
-      _locale = Locale(languageCode);
-    });
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final languageCode = prefs.getString(_kLanguageKey) ?? 'en';
+      if (mounted) {
+        setState(() {
+          _locale = Locale(languageCode);
+        });
+      }
+    } catch (e) {
+      // Fallback to default locale on error
+      if (mounted) {
+        setState(() {
+          _locale = const Locale('en');
+        });
+      }
+    }
   }
 
   Future<void> changeLanguage(Locale locale) async {
@@ -53,11 +64,20 @@ class _MyAppState extends State<MyApp> {
       debugShowCheckedModeBanner: false,
       locale: _locale,
       builder: (context, child) {
-        final loc = AppLocalizations.of(context);
         // إظهار شريط يوضح أن النسخة تجريبية في أعلى التطبيق
         final appChild = child ?? const SizedBox.shrink();
+        // Safely get localization, with fallback if not available
+        String bannerMessage = 'Beta version';
+        try {
+          final loc = AppLocalizations.of(context);
+          if (loc != null) {
+            bannerMessage = loc.betaVersion;
+          }
+        } catch (e) {
+          // Localizations not available yet, use default
+        }
         return Banner(
-          message: loc?.betaVersion ?? 'Beta version',
+          message: bannerMessage,
           location: BannerLocation.topStart,
           color: Colors.redAccent,
           textStyle: const TextStyle(
@@ -86,7 +106,7 @@ class _MyAppState extends State<MyApp> {
           onSecondary: Colors.white,
         ),
         useMaterial3: true,
-        fontFamily: 'Roboto',
+        //fontFamily: 'Roboto',
         scaffoldBackgroundColor: Colors.white,
         appBarTheme: const AppBarTheme(
           backgroundColor: Colors.white,

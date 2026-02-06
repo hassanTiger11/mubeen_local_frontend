@@ -57,7 +57,7 @@ import google_maps_flutter_ios
     
     // 3. UrlLauncherPlugin (url_launcher_ios)
     // Note: iOS version may use FLT prefix, but try without first
-    if let registrar = self.registrar(forPlugin: "UrlLauncherPlugin") {
+    if let registrar = self.registrar(forPlugin: "URLLauncherPlugin") {
       do {
         print("  → Registering UrlLauncherPlugin...")
         UrlLauncherPlugin.register(with: registrar)
@@ -98,7 +98,7 @@ import google_maps_flutter_ios
     
     // 6. ImagePickerPlugin (image_picker_ios)
     // Note: iOS version may use FLT prefix (FLTImagePickerPlugin)
-    if let registrar = self.registrar(forPlugin: "ImagePickerPlugin") {
+    if let registrar = self.registrar(forPlugin: "FLTImagePickerPlugin") {
       do {
         print("  → Registering ImagePickerPlugin...")
         ImagePickerPlugin.register(with: registrar)
@@ -125,7 +125,7 @@ import google_maps_flutter_ios
     
     // 8. GoogleMapsPlugin (google_maps_flutter_ios)
     // Note: iOS version may use FLT prefix (FLTGoogleMapsPlugin)
-    if let registrar = self.registrar(forPlugin: "GoogleMapsPlugin") {
+    if let registrar = self.registrar(forPlugin: "FLTGoogleMapsPlugin") {
       do {
         print("  → Registering GoogleMapsPlugin...")
         GoogleMapsPlugin.register(with: registrar)

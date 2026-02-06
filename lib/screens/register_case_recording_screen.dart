@@ -1,3 +1,29 @@
+/**
+ * @Screen Purpose:
+ *   Audio recording screen for case registration. Records paramedic-patient conversation,
+ *   streams audio to real-time transcription service, displays live transcripts and translations,
+ *   and extracts form data from the conversation. Maintains recording session state.
+ * 
+ * @Called by:
+ *   - RegisterCaseStartScreen: After API key validation and language selection
+ * 
+ * @Calls:
+ *   - RegisterCaseFieldsScreen: When user taps "Continue to Form" or when form is auto-filled
+ * 
+ * @Important Functionalities:
+ *   - Real-time audio recording using device microphone
+ *   - Audio streaming to transcription service
+ *   - Live transcript display (paramedic and patient speech)
+ *   - Real-time translation display
+ *   - Form data extraction from conversation (auto-fill)
+ *   - Recording pause/resume functionality
+ *   - Recording duration timer
+ *   - API key validation before starting
+ *   - Wakelock to prevent screen sleep during recording
+ *   - Error handling for recording and transcription failures
+ *   - Transcript history management
+ *   - Navigation to fields screen with transcripts and form draft
+ */
 import 'dart:async';
 import 'dart:convert';
 

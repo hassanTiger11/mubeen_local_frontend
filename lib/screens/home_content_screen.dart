@@ -1,3 +1,24 @@
+/**
+ * @Screen Purpose:
+ *   Home screen content displayed in the main screen's home tab. Shows welcome message and action
+ *   cards for "Report Case" and "Register Case" based on user role. Handles role-based UI visibility.
+ * 
+ * @Called by:
+ *   - MainScreen: As the default home tab content (index 0)
+ * 
+ * @Calls:
+ *   - ReportCaseScreen: When user taps "Report Case" card
+ *   - RegisterCaseListScreen: When user taps "Register Case" card (if user has Register Case role)
+ *   - LoginScreen: When authentication fails or token is invalid
+ * 
+ * @Important Functionalities:
+ *   - Role-based UI rendering (Report Case vs Register Case roles)
+ *   - User profile fetching and role extraction
+ *   - Conditional display of Register Case card based on permissions
+ *   - Authentication token validation
+ *   - Loading states during profile fetch
+ *   - Error handling for authentication failures
+ */
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';

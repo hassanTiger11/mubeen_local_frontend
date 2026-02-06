@@ -1,3 +1,31 @@
+/**
+ * @Screen Purpose:
+ *   User authentication screen for logging into the application. Handles email/password login,
+ *   remembers email if "Remember Me" is checked, and provides navigation to registration,
+ *   password recovery, and guest case reporting.
+ * 
+ * @Called by:
+ *   - SplashScreen: When user is not authenticated
+ *   - SettingsScreen: After logout
+ *   - RegisterScreen: After successful registration
+ *   - ForgotPasswordScreen: After password reset
+ *   - HomeContentScreen: When authentication fails
+ * 
+ * @Calls:
+ *   - MainScreen: After successful login
+ *   - RegisterScreen: When user taps "Sign Up" link
+ *   - ForgotPasswordScreen: When user taps "Forgot Password" link
+ *   - ReportCaseScreen: When user taps "Report Case without Login" button
+ * 
+ * @Important Functionalities:
+ *   - Email and password validation
+ *   - Remember email functionality (SharedPreferences)
+ *   - Password visibility toggle
+ *   - Language selection (English/Arabic)
+ *   - Error handling with translated error messages
+ *   - Token storage after successful login
+ *   - Guest access to report cases without login
+ */
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';

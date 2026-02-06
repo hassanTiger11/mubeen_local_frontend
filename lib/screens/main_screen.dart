@@ -1,3 +1,24 @@
+/**
+ * @Screen Purpose:
+ *   Main navigation hub of the application with bottom navigation bar. Manages three primary tabs:
+ *   Home, Cases (History), and Settings. Handles back button behavior with double-tap to exit.
+ * 
+ * @Called by:
+ *   - SplashScreen: After successful authentication
+ *   - LoginScreen: After successful login
+ * 
+ * @Calls:
+ *   - HomeContentScreen: Default tab (index 0) - displays home content with action cards
+ *   - HistoryScreenContent: Cases tab (index 1) - displays case history
+ *   - SettingsScreenContent: Settings tab (index 2) - displays user settings
+ * 
+ * @Important Functionalities:
+ *   - Bottom navigation bar with three tabs (Home, Cases, Settings)
+ *   - Double-tap back button to exit app confirmation
+ *   - Tab state management
+ *   - Safe area handling for different device sizes
+ *   - Extend body to allow content behind navigation bar
+ */
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../l10n/app_localizations.dart';

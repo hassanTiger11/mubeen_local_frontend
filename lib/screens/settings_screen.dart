@@ -1,3 +1,26 @@
+/**
+ * @Screen Purpose:
+ *   User settings and profile management screen. Allows users to view and edit personal information,
+ *   change password, update avatar, change language, logout, and delete account.
+ * 
+ * @Called by:
+ *   - MainScreen: As the settings tab content (index 2)
+ * 
+ * @Calls:
+ *   - LoginScreen: After logout or account deletion
+ * 
+ * @Important Functionalities:
+ *   - Personal information editing (full name, email, age, medical ID, national ID)
+ *   - Avatar upload from gallery or camera
+ *   - Password change (old password, new password, confirm password)
+ *   - Language selection (English/Arabic) with app-wide language change
+ *   - Expandable sections for Personal Information and Security Preferences
+ *   - Edit mode toggle for profile fields
+ *   - Account deletion with confirmation dialog
+ *   - Logout functionality
+ *   - Profile data loading and saving
+ *   - Error handling and validation
+ */
 import 'dart:convert';
 import 'dart:io';
 

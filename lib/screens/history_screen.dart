@@ -1,3 +1,32 @@
+/**
+ * @Screen Purpose:
+ *   Case history screen displaying lists of both reported cases and registered cases. Allows
+ *   users to view their case history, search cases, filter by type, and navigate to case details.
+ *   Supports role-based filtering (Report Case vs Register Case roles).
+ * 
+ * @Called by:
+ *   - MainScreen: As the cases tab content (index 1)
+ * 
+ * @Calls:
+ *   - ViewCaseDetailsScreen: When user taps on a registered case (Main Chat case)
+ *   - ViewReportedCaseScreen: When user taps on a reported case
+ *   - RegisterCaseFieldsScreen: When editing an existing case
+ *   - RegisterCaseStartScreen: When continuing registration of an accepted case
+ * 
+ * @Important Functionalities:
+ *   - Dual list display: Reported Cases and Registered Cases
+ *   - Tab switching between case types
+ *   - Search functionality across cases
+ *   - Case filtering and sorting
+ *   - Role-based UI (hides registered cases tab for Report Case only users)
+ *   - Case status display
+ *   - Date/time formatting
+ *   - Pull-to-refresh
+ *   - Loading states and error handling
+ *   - Authentication validation
+ *   - Case detail navigation
+ *   - Case editing and continuation
+ */
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';

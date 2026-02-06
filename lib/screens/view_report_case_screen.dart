@@ -1,3 +1,25 @@
+/**
+ * @Screen Purpose:
+ *   Detailed view screen for reported cases (Report Case records). Displays case information
+ *   including type, severity, location, description, reporter details, and date/time.
+ *   Provides read-only view of emergency case reports.
+ * 
+ * @Called by:
+ *   - HistoryScreen: When user taps on a reported case
+ * 
+ * @Calls:
+ *   - (No navigation to other screens - read-only view)
+ * 
+ * @Important Functionalities:
+ *   - Case data loading from server by report case name
+ *   - Case information display (type, severity, location, description)
+ *   - Reporter information display (name, phone)
+ *   - Date and time display
+ *   - Phone number dialing functionality
+ *   - Error handling and loading states
+ *   - Authentication validation
+ *   - Read-only view of case details
+ */
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';

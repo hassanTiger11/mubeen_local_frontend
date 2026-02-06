@@ -1,3 +1,27 @@
+/**
+ * @Screen Purpose:
+ *   Initial screen for case registration workflow. Sets up API key, language preferences
+ *   (paramedic and patient languages), and prepares the case registration session before
+ *   starting audio recording. Validates API key and ensures draft main chat record exists.
+ * 
+ * @Called by:
+ *   - RegisterCaseListScreen: When paramedic accepts a case
+ * 
+ * @Calls:
+ *   - RegisterCaseRecordingScreen: When user starts recording after API key validation
+ *   - RegisterCaseFieldsScreen: When navigating back from fields screen
+ * 
+ * @Important Functionalities:
+ *   - API key loading and validation from server
+ *   - Paramedic language selection (Arabic/English)
+ *   - Patient language selection from available translation languages
+ *   - Draft main chat record creation/retrieval
+ *   - Case information display (from accepted report case)
+ *   - API key error handling
+ *   - Language preference loading
+ *   - Navigation to recording screen with all required parameters
+ *   - Back navigation handling with confirmation dialog
+ */
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';

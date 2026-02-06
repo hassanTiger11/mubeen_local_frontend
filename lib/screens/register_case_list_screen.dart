@@ -1,3 +1,28 @@
+/**
+ * @Screen Purpose:
+ *   List of reported cases available for paramedics to accept and register. Displays cases
+ *   with their details (type, severity, location, distance) and allows paramedics to accept
+ *   cases to begin the registration process. Shows distance from current location.
+ * 
+ * @Called by:
+ *   - HomeContentScreen: When user with "Register Case" role taps "Register Case" card
+ * 
+ * @Calls:
+ *   - RegisterCaseStartScreen: When paramedic taps "Accept" on a case
+ * 
+ * @Important Functionalities:
+ *   - Fetches list of report cases from server
+ *   - Calculates distance from current location to each case
+ *   - Displays case information (type, severity, location, date/time)
+ *   - Case acceptance functionality
+ *   - Location permission handling
+ *   - Current location fetching
+ *   - Distance calculation and display
+ *   - Case status filtering (shows available cases)
+ *   - Error handling and loading states
+ *   - Refresh functionality
+ *   - Phone number dialing for case reporter
+ */
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';

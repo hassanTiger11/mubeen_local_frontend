@@ -1,3 +1,23 @@
+/**
+ * @Screen Purpose:
+ *   Legacy case registration screen with audio recording (may be deprecated in favor of
+ *   RegisterCaseRecordingScreen). Records audio, streams to transcription service, and
+ *   displays transcripts. Provides basic case registration functionality.
+ * 
+ * @Called by:
+ *   - (Potentially unused - check if still referenced)
+ * 
+ * @Calls:
+ *   - (No navigation found - may be incomplete or deprecated)
+ * 
+ * @Important Functionalities:
+ *   - Audio recording with microphone
+ *   - Real-time transcription streaming
+ *   - Transcript display
+ *   - Form data extraction from conversation
+ *   - Recording start/stop controls
+ *   - Error handling
+ */
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';

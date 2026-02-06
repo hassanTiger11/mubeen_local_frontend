@@ -1,3 +1,24 @@
+/**
+ * @Screen Purpose:
+ *   Initial splash screen that appears when the app launches. Checks for existing authentication
+ *   token, validates it with the server, and navigates to either the main screen (if authenticated)
+ *   or the login screen (if not authenticated or token is invalid).
+ * 
+ * @Called by:
+ *   - main.dart (app entry point)
+ * 
+ * @Calls:
+ *   - LoginScreen: When user is not authenticated or token validation fails
+ *   - MainScreen: When user is authenticated and token is valid
+ * 
+ * @Important Functionalities:
+ *   - Displays app logo with fade-in animation
+ *   - Checks SharedPreferences for stored authentication token
+ *   - Validates token by calling fetchProfile() API
+ *   - Handles token expiration and invalid tokens gracefully
+ *   - Clears invalid tokens from storage
+ *   - 3-second delay before navigation decision
+ */
 import 'dart:convert';
 
 import 'package:flutter/material.dart';

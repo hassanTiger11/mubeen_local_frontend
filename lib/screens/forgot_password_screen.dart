@@ -1,3 +1,25 @@
+/**
+ * @Screen Purpose:
+ *   Password recovery screen with multi-step process: email entry, OTP verification, and new
+ *   password setup. Guides users through resetting their forgotten password.
+ * 
+ * @Called by:
+ *   - LoginScreen: When user taps "Forgot Password" link
+ * 
+ * @Calls:
+ *   - LoginScreen: After successful password reset, when going back, or canceling
+ * 
+ * @Important Functionalities:
+ *   - Three-step process: Email → OTP → New Password
+ *   - Email validation
+ *   - OTP sending and verification (6-digit code)
+ *   - New password and confirm password matching
+ *   - Password visibility toggles
+ *   - Step navigation (back button between steps)
+ *   - Error handling with translated messages
+ *   - Language selection (English/Arabic)
+ *   - Success message after password reset
+ */
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../l10n/app_localizations.dart';

@@ -1,3 +1,32 @@
+/**
+ * @Screen Purpose:
+ *   Comprehensive case registration form screen with three tabs: Case Details, Medical Report,
+ *   and Audio Transcript. Allows paramedics to review, edit, and complete case information
+ *   extracted from audio recording. Supports manual editing, report generation, and case saving.
+ * 
+ * @Called by:
+ *   - RegisterCaseRecordingScreen: After recording session with transcripts and form draft
+ *   - HistoryScreen: When editing an existing case
+ *   - RegisterCaseStartScreen: When navigating back from fields screen
+ * 
+ * @Calls:
+ *   - RegisterCaseStartScreen: When navigating back (if backToStartOnPop is true)
+ * 
+ * @Important Functionalities:
+ *   - Three-tab interface: Case Details, Medical Report, Audio Transcript
+ *   - Form field editing (all case information fields)
+ *   - Auto-populated fields from audio transcription
+ *   - Report case data loading and display
+ *   - Location display on map
+ *   - Expandable sections for organized data display
+ *   - Medical report generation
+ *   - Case saving to server
+ *   - Draft saving to SharedPreferences
+ *   - Form validation
+ *   - Edit mode toggle
+ *   - Error handling and loading states
+ *   - Success navigation after save
+ */
 import 'dart:convert';
 import 'dart:io';
 

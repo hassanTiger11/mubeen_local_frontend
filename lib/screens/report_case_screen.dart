@@ -1,3 +1,30 @@
+/**
+ * @Screen Purpose:
+ *   Emergency case reporting screen for users to report medical emergencies. Can be accessed
+ *   by both authenticated users and guests. Captures case details including type, severity,
+ *   location (with map selection), description, floor, and reporter information.
+ * 
+ * @Called by:
+ *   - HomeContentScreen: When user taps "Report Case" card
+ *   - LoginScreen: When user taps "Report Case without Login" button
+ * 
+ * @Calls:
+ *   - LoginScreen: When user needs to authenticate or when authentication fails
+ * 
+ * @Important Functionalities:
+ *   - Case type selection from predefined list (38 types: Cardiac Arrest, Stroke, etc.)
+ *   - Case severity selection (ECHO, DELTA, BRAVO, CHARLIE, ALPHA)
+ *   - Location selection via Google Maps with address geocoding
+ *   - Current location detection
+ *   - Floor number input
+ *   - Case description text field
+ *   - Reporter name and phone (for guest users)
+ *   - Draft saving to SharedPreferences (auto-save)
+ *   - Form validation before submission
+ *   - Works without authentication (guest mode)
+ *   - Success dialog after case submission
+ *   - Error handling with translated messages
+ */
 import 'dart:convert';
 import 'dart:ui';
 import 'package:flutter/material.dart';

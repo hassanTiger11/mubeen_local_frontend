@@ -1,3 +1,26 @@
+/**
+ * @Screen Purpose:
+ *   User registration screen for creating new accounts. Supports two account types: Paramedic
+ *   and Reporter. Validates all input fields including email format, phone number (9 digits),
+ *   and password requirements.
+ * 
+ * @Called by:
+ *   - LoginScreen: When user taps "Sign Up" link
+ * 
+ * @Calls:
+ *   - LoginScreen: After successful registration or when user taps "Sign In" link
+ * 
+ * @Important Functionalities:
+ *   - Full name, email, national ID, phone number, and password input
+ *   - Account type selection (Paramedic/Reporter)
+ *   - Email format validation
+ *   - Phone number validation (9 digits, Saudi format with +966 prefix)
+ *   - Password visibility toggle
+ *   - Password requirements display
+ *   - Language selection (English/Arabic)
+ *   - Error handling with translated messages
+ *   - Form validation before submission
+ */
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../l10n/app_localizations.dart';

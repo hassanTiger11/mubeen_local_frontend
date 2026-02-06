@@ -1,3 +1,27 @@
+/**
+ * @Screen Purpose:
+ *   Detailed view screen for registered cases (Main Chat cases). Displays comprehensive case
+ *   information in three tabs: Case Details, Medical Report, and Audio Transcript. Shows
+ *   location on map, report case information, and all case data in organized expandable sections.
+ * 
+ * @Called by:
+ *   - HistoryScreen: When user taps on a registered case (Main Chat case)
+ * 
+ * @Calls:
+ *   - (No navigation to other screens - read-only view)
+ * 
+ * @Important Functionalities:
+ *   - Three-tab interface: Case Details, Medical Report, Audio Transcript
+ *   - Case data loading from server by case name
+ *   - Report case information loading and display
+ *   - Location display on Google Maps
+ *   - Expandable sections for organized data display
+ *   - Read-only view of all case information
+ *   - Error handling and loading states
+ *   - Authentication validation
+ *   - Date/time formatting
+ *   - Map marker placement
+ */
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';

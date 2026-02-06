@@ -1,3 +1,21 @@
+/**
+ * @Screen Purpose:
+ *   Legacy home screen component (may be deprecated in favor of HomeContentScreen). Displays
+ *   welcome message and action cards for reporting and registering cases with role-based access.
+ * 
+ * @Called by:
+ *   - (Potentially unused - check if still referenced)
+ * 
+ * @Calls:
+ *   - ReportCaseScreen: When user taps "Report Case" card
+ *   - RegisterCaseListScreen: When user taps "Register Case" card
+ * 
+ * @Important Functionalities:
+ *   - Role-based UI visibility (hides Register Case for Report Case only users)
+ *   - User profile and role loading
+ *   - Action card UI with icons and descriptions
+ *   - Authentication token validation
+ */
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';

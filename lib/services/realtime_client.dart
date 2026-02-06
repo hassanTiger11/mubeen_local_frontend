@@ -54,7 +54,7 @@ class RealtimeClient {
   final ErrorCallback onError;
   final TranslationUpdateCallback? onTranslationUpdate;
 
-  final AudioRecorder _audioRecorder = AudioRecorder();
+  AudioRecorder? _audioRecorder;  // Changed to nullable for lazy initialization
   WebSocketChannel? _transcribeChannel; // STREAM A - Transcription
   WebSocketChannel? _translateChannel; // STREAM B - Translation
   StreamSubscription<Uint8List>? _audioStreamSubscription;
@@ -206,6 +206,25 @@ class RealtimeClient {
     );
   }
 
+  /// Lazy initialization of AudioRecorder
+  /// Creates the recorder only when actually needed (when starting microphone)
+  /// This prevents the plugin from initializing during app startup, which was causing crashes
+  Future<AudioRecorder> _getAudioRecorder() async {
+    if (_audioRecorder == null) {
+      try {
+        debugPrint("🎤 Initializing AudioRecorder in RealtimeClient...");
+        _audioRecorder = AudioRecorder();
+        debugPrint("✅ AudioRecorder initialized successfully in RealtimeClient");
+      } catch (e, stackTrace) {
+        debugPrint("❌ Error initializing AudioRecorder in RealtimeClient: $e");
+        debugPrint("Stack trace: $stackTrace");
+        // Re-throw to let caller handle the error
+        rethrow;
+      }
+    }
+    return _audioRecorder!;
+  }
+
   // --------------------------------------------------------------------------
   // START RECORDING MICROPHONE → SEND PCM AUDIO INTO STREAM A
   // --------------------------------------------------------------------------
@@ -214,11 +233,13 @@ class RealtimeClient {
       throw Exception('إذن الميكروفون مطلوب');
     }
 
-    if (!await _audioRecorder.hasPermission()) {
+    final recorder = await _getAudioRecorder();  // Get recorder via lazy getter
+    
+    if (!await recorder.hasPermission()) {
       throw Exception('إذن الميكروفون مطلوب');
     }
 
-    final audioStream = await _audioRecorder.startStream(
+    final audioStream = await recorder.startStream(
       const RecordConfig(
         encoder: AudioEncoder.pcm16bits,
         sampleRate: 24000,
@@ -830,7 +851,9 @@ class RealtimeClient {
     _isConnecting = false;
 
     try {
-      await _audioRecorder.stop();
+      if (_audioRecorder != null) {
+        await _audioRecorder!.stop();
+      }
     } catch (_) {}
 
     try {

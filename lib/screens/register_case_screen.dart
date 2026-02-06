@@ -43,7 +43,7 @@ class RegisterCaseScreen extends StatefulWidget {
 }
 
 class _RegisterCaseScreenState extends State<RegisterCaseScreen> {
-  final _audioRecorder = AudioRecorder();
+  AudioRecorder? _audioRecorder;  // Changed from final to nullable for lazy initialization
   late final RealtimeClient _realtimeClient;
   FrappeClient? _frappeClient;
 
@@ -78,14 +78,34 @@ class _RegisterCaseScreenState extends State<RegisterCaseScreen> {
       },
     );
     _initFrappeClient();
+    // Don't create AudioRecorder here - create it lazily when needed
   }
 
   @override
   void dispose() {
     _chunkTimer?.cancel();
-    _audioRecorder.dispose();
+    _audioRecorder?.dispose();  // Safe dispose with null check
     unawaited(_realtimeClient.stop());
     super.dispose();
+  }
+
+  /// Lazy initialization of AudioRecorder
+  /// Creates the recorder only when actually needed (when user starts recording)
+  /// This prevents the plugin from initializing during app startup, which was causing crashes
+  Future<AudioRecorder> _getAudioRecorder() async {
+    if (_audioRecorder == null) {
+      try {
+        debugPrint("🎤 Initializing AudioRecorder...");
+        _audioRecorder = AudioRecorder();
+        debugPrint("✅ AudioRecorder initialized successfully");
+      } catch (e, stackTrace) {
+        debugPrint("❌ Error initializing AudioRecorder: $e");
+        debugPrint("Stack trace: $stackTrace");
+        // Re-throw to let caller handle the error
+        rethrow;
+      }
+    }
+    return _audioRecorder!;
   }
 
   Future<void> _initFrappeClient() async {
@@ -126,7 +146,10 @@ class _RegisterCaseScreenState extends State<RegisterCaseScreen> {
     });
 
     try {
-      if (!await _audioRecorder.hasPermission()) {
+      // Initialize recorder lazily here - only when user actually wants to record
+      final recorder = await _getAudioRecorder();
+      
+      if (!await recorder.hasPermission()) {
         throw Exception('Microphone permission is required.');
       }
 
@@ -138,6 +161,7 @@ class _RegisterCaseScreenState extends State<RegisterCaseScreen> {
         (_) => _flushCurrentRecording(),
       );
     } catch (error) {
+      debugPrint("❌ Error starting recording: $error");
       setState(() {
         _lastError = 'Unable to start live session.';
         _isStreaming = false;
@@ -146,10 +170,11 @@ class _RegisterCaseScreenState extends State<RegisterCaseScreen> {
   }
 
   Future<void> _startNewRecording() async {
+    final recorder = await _getAudioRecorder();  // Get recorder via lazy getter
     final tempDirPath = Directory.systemTemp.path;
     final fileName = 'case_${DateTime.now().millisecondsSinceEpoch}.m4a';
     final fullPath = '$tempDirPath/$fileName';
-    await _audioRecorder.start(
+    await recorder.start(  // Use recorder variable
       const RecordConfig(
         encoder: AudioEncoder.pcm16bits,
         bitRate: 256000,
@@ -160,14 +185,15 @@ class _RegisterCaseScreenState extends State<RegisterCaseScreen> {
   }
 
   Future<void> _flushCurrentRecording({bool finalFlush = false}) async {
-    if (!await _audioRecorder.isRecording()) {
+    final recorder = await _getAudioRecorder();  // Get recorder via lazy getter
+    if (!await recorder.isRecording()) {  // Use recorder variable
       return;
     }
     try {
       setState(() {
         _isAwaitingResponse = true;
       });
-      final path = await _audioRecorder.stop();
+      final path = await recorder.stop();  // Use recorder variable
       if (path != null) {
         final bytes = await File(path).readAsBytes();
         final base64Audio = base64Encode(bytes);
@@ -175,7 +201,7 @@ class _RegisterCaseScreenState extends State<RegisterCaseScreen> {
       }
       if (!finalFlush && _isStreaming) {
         await _startNewRecording();
-    }
+      }
     } catch (_) {
       setState(() {
         _lastError = 'Unable to process live audio chunk.';

@@ -19,71 +19,62 @@ import google_maps_flutter_ios
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
+
     print("🚀 AppDelegate.application called - App is starting")
-    
-    // Register plugins manually, EXCLUDING RecordPlugin
     print("📦 Registering Flutter plugins manually (excluding RecordPlugin)...")
-    
-    // Register each plugin individually (EXCEPT RecordPlugin)
-    // Using the correct plugin class names as of February 2026
-    do {
-      // Geolocator
-      if let geoRegistrar = self.registrar(forPlugin: "GeolocatorPlugin") {
-        GeolocatorPlugin.register(with: geoRegistrar)
-        print("✅ Registered GeolocatorPlugin")
-      }
-      
-      // SharedPreferences
-      if let prefsRegistrar = self.registrar(forPlugin: "SharedPreferencesPlugin") {
-        SharedPreferencesPlugin.register(with: prefsRegistrar)
-        print("✅ Registered SharedPreferencesPlugin")
-      }
-      
-      // URL Launcher
-      if let urlRegistrar = self.registrar(forPlugin: "UrlLauncherPlugin") {
-        UrlLauncherPlugin.register(with: urlRegistrar)
-        print("✅ Registered UrlLauncherPlugin")
-      }
-      
-      // Wakelock
-      if let wakeRegistrar = self.registrar(forPlugin: "WakelockPlusPlugin") {
-        WakelockPlusPlugin.register(with: wakeRegistrar)
-        print("✅ Registered WakelockPlusPlugin")
-      }
-      
-      // Package Info
-      if let pkgRegistrar = self.registrar(forPlugin: "FPPPackageInfoPlusPlugin") {
-        FPPPackageInfoPlusPlugin.register(with: pkgRegistrar)
-        print("✅ Registered FPPPackageInfoPlusPlugin")
-      }
-      
-      // Image Picker
-      if let imgRegistrar = self.registrar(forPlugin: "ImagePickerPlugin") {
-        ImagePickerPlugin.register(with: imgRegistrar)
-        print("✅ Registered ImagePickerPlugin")
-      }
-      
-      // Permission Handler (you have this in your code but didn't mention it in your list)
-      if let permRegistrar = self.registrar(forPlugin: "PermissionHandlerPlugin") {
-        PermissionHandlerPlugin.register(with: permRegistrar)
-        print("✅ Registered PermissionHandlerPlugin")
-      }
-      
-      // Google Maps
-      if let mapsRegistrar = self.registrar(forPlugin: "FLTGoogleMapsPlugin") {
-        FLTGoogleMapsPlugin.register(with: mapsRegistrar)
-        print("✅ Registered FLTGoogleMapsPlugin")
-      }
-      
-      // ❌ SKIP RecordPlugin - This is the one causing the crash
-      print("⏭️  Skipped RecordPlugin registration (disabled to prevent crash)")
-      
-      print("✅ All plugins registered successfully (RecordPlugin excluded)")
-    } catch {
-      print("❌ ERROR registering plugins: \(error)")
+
+    // Geolocator
+    if let r = self.registrar(forPlugin: "GeolocatorPlugin") {
+      GeolocatorPlugin.register(with: r)
+      print("✅ Registered GeolocatorPlugin")
     }
-    
-    let result = super.application(application, didFinishLaunchingWithOptions: launchOptions)
-    return result
+
+    // SharedPreferences
+    if let r = self.registrar(forPlugin: "SharedPreferencesPlugin") {
+      SharedPreferencesPlugin.register(with: r)
+      print("✅ Registered SharedPreferencesPlugin")
+    }
+
+    // URL Launcher  ✅ FIXED
+    if let r = self.registrar(forPlugin: "FLTURLLauncherPlugin") {
+      FLTURLLauncherPlugin.register(with: r)
+      print("✅ Registered FLTURLLauncherPlugin")
+    }
+
+    // Wakelock
+    if let r = self.registrar(forPlugin: "WakelockPlusPlugin") {
+      WakelockPlusPlugin.register(with: r)
+      print("✅ Registered WakelockPlusPlugin")
+    }
+
+    // Package Info
+    if let r = self.registrar(forPlugin: "FPPPackageInfoPlusPlugin") {
+      FPPPackageInfoPlusPlugin.register(with: r)
+      print("✅ Registered FPPPackageInfoPlusPlugin")
+    }
+
+    // Image Picker ✅ FIXED
+    if let r = self.registrar(forPlugin: "FLTImagePickerPlugin") {
+      FLTImagePickerPlugin.register(with: r)
+      print("✅ Registered FLTImagePickerPlugin")
+    }
+
+    // Permission Handler
+    if let r = self.registrar(forPlugin: "PermissionHandlerPlugin") {
+      PermissionHandlerPlugin.register(with: r)
+      print("✅ Registered PermissionHandlerPlugin")
+    }
+
+    // Google Maps
+    if let r = self.registrar(forPlugin: "FLTGoogleMapsPlugin") {
+      FLTGoogleMapsPlugin.register(with: r)
+      print("✅ Registered FLTGoogleMapsPlugin")
+    }
+
+    // ❌ SKIP RecordPlugin
+    print("⏭️  Skipped RecordPlugin registration (disabled to prevent crash)")
+    print("✅ All plugins registered successfully (RecordPlugin excluded)")
+
+    return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 }

@@ -1,7 +1,17 @@
 import Flutter
 import UIKit
-import AVFoundation  // For AVAudioSession configuration
-// import GoogleMaps  // Commented out - will be initialized lazily when needed
+import AVFoundation
+
+// Import all plugin modules (except record_darwin)
+import geolocator_apple
+import shared_preferences_foundation
+import url_launcher_ios
+import wakelock_plus
+import package_info_plus
+import image_picker_ios
+import permission_handler_apple
+import google_maps_flutter_ios
+// DO NOT import record_darwin
 
 @main
 @objc class AppDelegate: FlutterAppDelegate {
@@ -9,37 +19,71 @@ import AVFoundation  // For AVAudioSession configuration
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
-    // Log that we reached AppDelegate
     print("🚀 AppDelegate.application called - App is starting")
     
-    // Pre-configure AVAudioSession BEFORE plugin registration
-    // This ensures audio resources are available when RecordPlugin registers
-    // This is critical to prevent the RecordPlugin crash during registration
-    print("🎵 Pre-configuring AVAudioSession before plugin registration...")
-    do {
-      let audioSession = AVAudioSession.sharedInstance()
-      try audioSession.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetooth])
-      try audioSession.setActive(true)
-      print("✅ AVAudioSession configured successfully")
-    } catch {
-      print("⚠️ WARNING: Failed to configure AVAudioSession: \(error)")
-      print("⚠️ Continuing anyway - RecordPlugin might still crash")
-    }
+    // Register plugins manually, EXCLUDING RecordPlugin
+    print("📦 Registering Flutter plugins manually (excluding RecordPlugin)...")
     
-    // Register Flutter plugins using GeneratedPluginRegistrant
-    // With AVAudioSession pre-configured, RecordPlugin should be able to register safely
-    print("📦 Registering Flutter plugins via GeneratedPluginRegistrant...")
+    // Register each plugin individually (EXCEPT RecordPlugin)
+    // Using the correct plugin class names as of February 2026
     do {
-      GeneratedPluginRegistrant.register(with: self)
-      print("✅ All Flutter plugins registered successfully via GeneratedPluginRegistrant")
+      // Geolocator
+      if let geoRegistrar = self.registrar(forPlugin: "GeolocatorPlugin") {
+        GeolocatorPlugin.register(with: geoRegistrar)
+        print("✅ Registered GeolocatorPlugin")
+      }
+      
+      // SharedPreferences
+      if let prefsRegistrar = self.registrar(forPlugin: "SharedPreferencesPlugin") {
+        SharedPreferencesPlugin.register(with: prefsRegistrar)
+        print("✅ Registered SharedPreferencesPlugin")
+      }
+      
+      // URL Launcher
+      if let urlRegistrar = self.registrar(forPlugin: "UrlLauncherPlugin") {
+        UrlLauncherPlugin.register(with: urlRegistrar)
+        print("✅ Registered UrlLauncherPlugin")
+      }
+      
+      // Wakelock
+      if let wakeRegistrar = self.registrar(forPlugin: "WakelockPlusPlugin") {
+        WakelockPlusPlugin.register(with: wakeRegistrar)
+        print("✅ Registered WakelockPlusPlugin")
+      }
+      
+      // Package Info
+      if let pkgRegistrar = self.registrar(forPlugin: "FPPPackageInfoPlusPlugin") {
+        FPPPackageInfoPlusPlugin.register(with: pkgRegistrar)
+        print("✅ Registered FPPPackageInfoPlusPlugin")
+      }
+      
+      // Image Picker
+      if let imgRegistrar = self.registrar(forPlugin: "ImagePickerPlugin") {
+        ImagePickerPlugin.register(with: imgRegistrar)
+        print("✅ Registered ImagePickerPlugin")
+      }
+      
+      // Permission Handler (you have this in your code but didn't mention it in your list)
+      if let permRegistrar = self.registrar(forPlugin: "PermissionHandlerPlugin") {
+        PermissionHandlerPlugin.register(with: permRegistrar)
+        print("✅ Registered PermissionHandlerPlugin")
+      }
+      
+      // Google Maps
+      if let mapsRegistrar = self.registrar(forPlugin: "FLTGoogleMapsPlugin") {
+        FLTGoogleMapsPlugin.register(with: mapsRegistrar)
+        print("✅ Registered FLTGoogleMapsPlugin")
+      }
+      
+      // ❌ SKIP RecordPlugin - This is the one causing the crash
+      print("⏭️  Skipped RecordPlugin registration (disabled to prevent crash)")
+      
+      print("✅ All plugins registered successfully (RecordPlugin excluded)")
     } catch {
-      print("❌ ERROR: Failed to register Flutter plugins: \(error)")
-      print("⚠️ Error details: \(error.localizedDescription)")
-      // Continue anyway - some plugins might still work
+      print("❌ ERROR registering plugins: \(error)")
     }
     
     let result = super.application(application, didFinishLaunchingWithOptions: launchOptions)
-    print("✅ AppDelegate.application returning: \(result)")
     return result
   }
 }

@@ -14,7 +14,7 @@ import AVFoundation
     // Since we removed 'record' package from pubspec.yaml, RecordPlugin won't be included
     // FlutterSoundPlugin will be automatically registered since we added it to pubspec.yaml
     print("📦 Registering Flutter plugins via GeneratedPluginRegistrant...")
-    GeneratedPluginRegistrant.register(with: self)
+    //GeneratedPluginRegistrant.register(with: self)
     print("✅ All Flutter plugins registered successfully via GeneratedPluginRegistrant")
     
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)

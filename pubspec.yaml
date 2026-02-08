@@ -39,7 +39,7 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   web_socket_channel: ^2.4.0
-  record: ^5.2.1
+  flutter_sound: ^9.30.0
   image_picker: ^1.1.2
   geolocator: ^13.0.1
   google_maps_flutter: ^2.5.0
@@ -48,8 +48,7 @@ dependencies:
   permission_handler: ^11.3.1
 
 dependency_overrides:
-  # Ensure Linux implementation matches the platform interface used by `record`
-  record_linux: ^1.2.1
+  # Removed record_linux - no longer using record package
 
 dev_dependencies:
   flutter_test:

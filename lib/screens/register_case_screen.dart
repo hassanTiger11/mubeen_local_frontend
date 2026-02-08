@@ -23,7 +23,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:record/record.dart';
+import 'package:flutter_sound/flutter_sound.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../l10n/app_localizations.dart';
@@ -43,7 +43,7 @@ class RegisterCaseScreen extends StatefulWidget {
 }
 
 class _RegisterCaseScreenState extends State<RegisterCaseScreen> {
-  AudioRecorder? _audioRecorder;  // Changed from final to nullable for lazy initialization
+  FlutterSoundRecorder? _recorder;  // Changed from AudioRecorder to FlutterSoundRecorder
   late final RealtimeClient _realtimeClient;
   FrappeClient? _frappeClient;
 
@@ -84,28 +84,35 @@ class _RegisterCaseScreenState extends State<RegisterCaseScreen> {
   @override
   void dispose() {
     _chunkTimer?.cancel();
-    _audioRecorder?.dispose();  // Safe dispose with null check
+    // flutter_sound requires closing the recorder
+    if (_recorder != null) {
+      _recorder!.closeRecorder();
+    }
     unawaited(_realtimeClient.stop());
     super.dispose();
   }
 
-  /// Lazy initialization of AudioRecorder
+  /// Lazy initialization of FlutterSoundRecorder
   /// Creates the recorder only when actually needed (when user starts recording)
   /// This prevents the plugin from initializing during app startup, which was causing crashes
-  Future<AudioRecorder> _getAudioRecorder() async {
-    if (_audioRecorder == null) {
+  Future<FlutterSoundRecorder> _getRecorder() async {
+    if (_recorder == null) {
       try {
-        debugPrint("🎤 Initializing AudioRecorder...");
-        _audioRecorder = AudioRecorder();
-        debugPrint("✅ AudioRecorder initialized successfully");
+        debugPrint("🎤 Initializing FlutterSoundRecorder...");
+        _recorder = FlutterSoundRecorder();
+        
+        // Open the recorder (required before use)
+        await _recorder!.openRecorder();
+        
+        debugPrint("✅ FlutterSoundRecorder initialized successfully");
       } catch (e, stackTrace) {
-        debugPrint("❌ Error initializing AudioRecorder: $e");
+        debugPrint("❌ Error initializing FlutterSoundRecorder: $e");
         debugPrint("Stack trace: $stackTrace");
         // Re-throw to let caller handle the error
         rethrow;
       }
     }
-    return _audioRecorder!;
+    return _recorder!;
   }
 
   Future<void> _initFrappeClient() async {
@@ -147,11 +154,10 @@ class _RegisterCaseScreenState extends State<RegisterCaseScreen> {
 
     try {
       // Initialize recorder lazily here - only when user actually wants to record
-      final recorder = await _getAudioRecorder();
+      final recorder = await _getRecorder();
       
-      if (!await recorder.hasPermission()) {
-        throw Exception('Microphone permission is required.');
-      }
+      // flutter_sound doesn't have hasPermission, we use permission_handler via _realtimeClient
+      // Permission check is handled in _realtimeClient.start()
 
       await _realtimeClient.start();
 
@@ -170,39 +176,47 @@ class _RegisterCaseScreenState extends State<RegisterCaseScreen> {
   }
 
   Future<void> _startNewRecording() async {
-    final recorder = await _getAudioRecorder();  // Get recorder via lazy getter
+    final recorder = await _getRecorder();  // Get recorder via lazy getter
     final tempDirPath = Directory.systemTemp.path;
     final fileName = 'case_${DateTime.now().millisecondsSinceEpoch}.m4a';
     final fullPath = '$tempDirPath/$fileName';
-    await recorder.start(  // Use recorder variable
-      const RecordConfig(
-        encoder: AudioEncoder.pcm16bits,
-        bitRate: 256000,
-        sampleRate: 16000,
-      ),
-      path: fullPath,
+    
+    // flutter_sound uses different API
+    await recorder.startRecorder(
+      toFile: fullPath,
+      codec: Codec.aacADTS,  // For .m4a files, use AAC. For PCM, use Codec.pcm16
+      bitRate: 256000,
+      sampleRate: 16000,
     );
   }
 
   Future<void> _flushCurrentRecording({bool finalFlush = false}) async {
-    final recorder = await _getAudioRecorder();  // Get recorder via lazy getter
-    if (!await recorder.isRecording()) {  // Use recorder variable
+    final recorder = await _getRecorder();  // Get recorder via lazy getter
+    
+    // flutter_sound uses property, not method
+    if (!recorder.isRecording) {
       return;
     }
+    
     try {
       setState(() {
         _isAwaitingResponse = true;
       });
-      final path = await recorder.stop();  // Use recorder variable
-      if (path != null) {
+      
+      // flutter_sound returns the path directly (not nullable)
+      final path = await recorder.stopRecorder();
+      
+      if (path != null && path.isNotEmpty) {
         final bytes = await File(path).readAsBytes();
         final base64Audio = base64Encode(bytes);
         await _realtimeClient.flushRecording(base64Audio);
       }
+      
       if (!finalFlush && _isStreaming) {
         await _startNewRecording();
       }
-    } catch (_) {
+    } catch (e) {
+      debugPrint("❌ Error flushing recording: $e");
       setState(() {
         _lastError = 'Unable to process live audio chunk.';
       });

@@ -1,11 +1,13 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:permission_handler/permission_handler.dart';
-import 'package:record/record.dart';
+import 'package:flutter_sound/flutter_sound.dart';
 import 'package:web_socket_channel/io.dart';
+import 'dart:io';
 import 'package:web_socket_channel/web_socket_channel.dart';
 import 'package:http/http.dart' as http;
 
@@ -54,10 +56,13 @@ class RealtimeClient {
   final ErrorCallback onError;
   final TranslationUpdateCallback? onTranslationUpdate;
 
-  AudioRecorder? _audioRecorder;  // Changed to nullable for lazy initialization
+  FlutterSoundRecorder? _recorder;  // Changed from AudioRecorder to FlutterSoundRecorder
   WebSocketChannel? _transcribeChannel; // STREAM A - Transcription
   WebSocketChannel? _translateChannel; // STREAM B - Translation
   StreamSubscription<Uint8List>? _audioStreamSubscription;
+  Timer? _audioChunkTimer;  // Timer for reading audio chunks from file
+  File? _tempAudioFile;  // Temporary file for recording
+  int _lastReadPosition = 0;  // Track position in file for chunk reading
 
   bool _isActive = false;
   bool _isConnecting = false;
@@ -206,64 +211,93 @@ class RealtimeClient {
     );
   }
 
-  /// Lazy initialization of AudioRecorder
+  /// Lazy initialization of FlutterSoundRecorder
   /// Creates the recorder only when actually needed (when starting microphone)
   /// This prevents the plugin from initializing during app startup, which was causing crashes
-  Future<AudioRecorder> _getAudioRecorder() async {
-    if (_audioRecorder == null) {
+  Future<FlutterSoundRecorder> _getRecorder() async {
+    if (_recorder == null) {
       try {
-        debugPrint("🎤 Initializing AudioRecorder in RealtimeClient...");
-        _audioRecorder = AudioRecorder();
-        debugPrint("✅ AudioRecorder initialized successfully in RealtimeClient");
+        debugPrint("🎤 Initializing FlutterSoundRecorder in RealtimeClient...");
+        _recorder = FlutterSoundRecorder();
+        
+        // Open the recorder (required before use)
+        await _recorder!.openRecorder();
+        
+        debugPrint("✅ FlutterSoundRecorder initialized successfully in RealtimeClient");
       } catch (e, stackTrace) {
-        debugPrint("❌ Error initializing AudioRecorder in RealtimeClient: $e");
+        debugPrint("❌ Error initializing FlutterSoundRecorder in RealtimeClient: $e");
         debugPrint("Stack trace: $stackTrace");
         // Re-throw to let caller handle the error
         rethrow;
       }
     }
-    return _audioRecorder!;
+    return _recorder!;
   }
 
   // --------------------------------------------------------------------------
   // START RECORDING MICROPHONE → SEND PCM AUDIO INTO STREAM A
   // --------------------------------------------------------------------------
+  // NOTE: flutter_sound doesn't have direct streaming like record package.
+  // We use a workaround: record to a temporary file and read chunks periodically.
+  // This is not ideal for real-time streaming but works as a workaround.
   Future<void> _startMicrophone() async {
     if (!await _ensureMic()) {
       throw Exception('إذن الميكروفون مطلوب');
     }
 
-    final recorder = await _getAudioRecorder();  // Get recorder via lazy getter
+    final recorder = await _getRecorder();  // Get recorder via lazy getter
     
-    if (!await recorder.hasPermission()) {
-      throw Exception('إذن الميكروفون مطلوب');
-    }
+    // flutter_sound doesn't have hasPermission, we use permission_handler via _ensureMic()
+    // Permission check is already done above
 
-    final audioStream = await recorder.startStream(
-      const RecordConfig(
-        encoder: AudioEncoder.pcm16bits,
-        sampleRate: 24000,
-        numChannels: 1,
-      ),
+    // Create temporary file for recording
+    final tempDir = Directory.systemTemp;
+    _tempAudioFile = File('${tempDir.path}/realtime_stream_${DateTime.now().millisecondsSinceEpoch}.pcm');
+    _lastReadPosition = 0;
+
+    // Start recording to file in PCM16 format
+    await recorder.startRecorder(
+      toFile: _tempAudioFile!.path,
+      codec: Codec.pcm16,
+      sampleRate: 24000,
+      numChannels: 1,
     );
 
-    debugPrint('🎤 Microphone stream started');
+    debugPrint('🎤 Microphone recording started (flutter_sound workaround)');
 
-    _audioStreamSubscription = audioStream.listen((chunk) {
-      if (_transcribeChannel != null && _isActive) {
-        try {
-          final base64Audio = base64Encode(chunk);
-          final audioEvent = {
-            "type": "input_audio_buffer.append",
-            "audio": base64Audio,
-          };
-          _transcribeChannel!.sink.add(jsonEncode(audioEvent));
-        } catch (e) {
-          debugPrint('❌ Error sending audio: $e');
-        }
+    // Read file in chunks periodically and send to WebSocket
+    // This is a workaround - not truly real-time but functional
+    _audioChunkTimer = Timer.periodic(const Duration(milliseconds: 100), (timer) async {
+      if (_transcribeChannel == null || !_isActive || _tempAudioFile == null) {
+        timer.cancel();
+        return;
       }
-    }, onError: (e) {
-      debugPrint('❌ Microphone stream error: $e');
+      
+      try {
+        if (await _tempAudioFile!.exists()) {
+          final fileSize = await _tempAudioFile!.length();
+          if (fileSize > _lastReadPosition) {
+            // Read new data from file
+            final randomAccessFile = await _tempAudioFile!.open();
+            await randomAccessFile.setPosition(_lastReadPosition);
+            final newData = await randomAccessFile.read(fileSize - _lastReadPosition);
+            await randomAccessFile.close();
+            
+            if (newData.isNotEmpty) {
+              final base64Audio = base64Encode(newData);
+              final audioEvent = {
+                "type": "input_audio_buffer.append",
+                "audio": base64Audio,
+              };
+              _transcribeChannel!.sink.add(jsonEncode(audioEvent));
+              _lastReadPosition = fileSize;
+            }
+          }
+        }
+      } catch (e) {
+        debugPrint('❌ Error reading audio chunk: $e');
+        timer.cancel();
+      }
     });
   }
 
@@ -850,11 +884,30 @@ class RealtimeClient {
     _isActive = false;
     _isConnecting = false;
 
+    // Stop the chunk reading timer
+    _audioChunkTimer?.cancel();
+    _audioChunkTimer = null;
+
     try {
-      if (_audioRecorder != null) {
-        await _audioRecorder!.stop();
+      if (_recorder != null) {
+        await _recorder!.stopRecorder();
+        await _recorder!.closeRecorder();
+        _recorder = null;
       }
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('❌ Error stopping recorder: $e');
+    }
+
+    // Clean up temporary file
+    try {
+      if (_tempAudioFile != null && await _tempAudioFile!.exists()) {
+        await _tempAudioFile!.delete();
+      }
+      _tempAudioFile = null;
+      _lastReadPosition = 0;
+    } catch (e) {
+      debugPrint('❌ Error cleaning up temp file: $e');
+    }
 
     try {
       await _audioStreamSubscription?.cancel();

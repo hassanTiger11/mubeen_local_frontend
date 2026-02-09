@@ -9,6 +9,7 @@ const String _kLanguageKey = 'app_language';
 final GlobalKey<_MyAppState> _appStateKey = GlobalKey<_MyAppState>();
 
 void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
   await GetStorage.init(); // Initialize GetStorage
   runApp(MyApp(key: _appStateKey));
 }

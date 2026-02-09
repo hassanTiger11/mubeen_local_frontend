@@ -28,7 +28,7 @@
  */
 import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:get_storage/get_storage.dart';
 import '../l10n/app_localizations.dart';
 import '../services/frappe_client.dart';
 import '../utils/error_translator.dart';
@@ -83,8 +83,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _loadRememberedEmail() async {
-    final prefs = await SharedPreferences.getInstance();
-    final storedEmail = prefs.getString(_kRememberedEmailKey);
+    final storedEmail = GetStorage().read<String>(_kRememberedEmailKey);
     if (!mounted) return;
     if (storedEmail != null && storedEmail.isNotEmpty) {
       // Use SchedulerBinding to avoid closing keyboard during build
@@ -100,11 +99,10 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _rememberEmailIfNeeded(String email) async {
-    final prefs = await SharedPreferences.getInstance();
     if (_rememberMe) {
-      await prefs.setString(_kRememberedEmailKey, email);
+      GetStorage().write(_kRememberedEmailKey, email);
     } else {
-      await prefs.remove(_kRememberedEmailKey);
+      GetStorage().remove(_kRememberedEmailKey);
     }
   }
 
@@ -143,9 +141,8 @@ class _LoginScreenState extends State<LoginScreen> {
       final token = loginResult['token'] as String;
       final user = loginResult['user'] as Map<String, dynamic>;
 
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_kAuthTokenKey, token);
-      await prefs.setString(_kUserDataKey, jsonEncode(user));
+      GetStorage().write(_kAuthTokenKey, token);
+      GetStorage().write(_kUserDataKey, jsonEncode(user));
       await _rememberEmailIfNeeded(email);
 
       if (!mounted) return;

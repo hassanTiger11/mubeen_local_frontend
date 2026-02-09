@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:get_storage/get_storage.dart';
 import 'l10n/app_localizations.dart';
 import 'screens/splash_screen.dart';
 
@@ -8,7 +8,8 @@ const String _kLanguageKey = 'app_language';
 
 final GlobalKey<_MyAppState> _appStateKey = GlobalKey<_MyAppState>();
 
-void main() {
+void main() async {
+  await GetStorage.init(); // Initialize GetStorage
   runApp(MyApp(key: _appStateKey));
 }
 
@@ -32,8 +33,7 @@ class _MyAppState extends State<MyApp> {
 
   Future<void> _loadLanguage() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final languageCode = prefs.getString(_kLanguageKey) ?? 'en';
+      final languageCode = GetStorage().read<String>(_kLanguageKey) ?? 'en';
       if (mounted) {
         setState(() {
           _locale = Locale(languageCode);
@@ -50,8 +50,7 @@ class _MyAppState extends State<MyApp> {
   }
 
   Future<void> changeLanguage(Locale locale) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_kLanguageKey, locale.languageCode);
+    GetStorage().write(_kLanguageKey, locale.languageCode);
     setState(() {
       _locale = locale;
     });

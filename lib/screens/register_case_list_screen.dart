@@ -28,7 +28,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:get_storage/get_storage.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../l10n/app_localizations.dart';
 import '../services/frappe_client.dart';
@@ -84,9 +84,8 @@ class _RegisterCaseListScreenState extends State<RegisterCaseListScreen> {
     final initClientStart = DateTime.now().millisecondsSinceEpoch;
     _writeLog('{"id":"log_${initClientStart}_ic1","timestamp":$initClientStart,"location":"register_case_list_screen.dart:55","message":"_initClient entry","data":{"hypothesisId":"A","runId":"run1","sessionId":"debug-session"}}\n');
     // #endregion
-    final prefs = await SharedPreferences.getInstance();
-    final token = prefs.getString(_kAuthTokenKey);
-    final userJson = prefs.getString(_kUserDataKey);
+    final token = GetStorage().read<String>(_kAuthTokenKey);
+    final userJson = GetStorage().read<String>(_kUserDataKey);
     
     if (token == null || token.isEmpty) {
       if (mounted) {

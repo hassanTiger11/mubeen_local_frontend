@@ -12,7 +12,8 @@ import Foundation
     print("🚀 AppDelegate.application called - App is starting")
     
     // Pre-initialize UserDefaults to ensure it's ready before plugin registration
-    // This prevents shared_preferences_foundation from crashing during registration
+    // Note: We've migrated from shared_preferences to get_storage (Pure Dart), so this is no longer needed
+    // but kept for any other plugins that might need UserDefaults
     print("🔧 Pre-initializing UserDefaults...")
     _ = UserDefaults.standard
     UserDefaults.standard.synchronize()

@@ -31,7 +31,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:get_storage/get_storage.dart';
 import '../l10n/app_localizations.dart';
 import '../services/frappe_client.dart';
 import '../config/app_config.dart';
@@ -132,9 +132,8 @@ class _ReportCaseScreenState extends State<ReportCaseScreen> {
   }
 
   Future<void> _initClient() async {
-    final prefs = await SharedPreferences.getInstance();
-    final token = prefs.getString(_kAuthTokenKey);
-    final userJson = prefs.getString(_kUserDataKey);
+    final token = GetStorage().read<String>(_kAuthTokenKey);
+    final userJson = GetStorage().read<String>(_kUserDataKey);
     
     if (token == null || token.isEmpty) {
       // User is not logged in - allow reporting without login
@@ -351,21 +350,19 @@ class _ReportCaseScreenState extends State<ReportCaseScreen> {
     });
   }
 
-  // Load draft data from SharedPreferences
+  // Load draft data from GetStorage
   Future<void> _loadDraftData() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      
       // Load text fields
-      final description = prefs.getString(_kDraftDescription);
-      final floor = prefs.getString(_kDraftFloor);
-      final reporterName = prefs.getString(_kDraftReporterName);
-      final reporterPhone = prefs.getString(_kDraftReporterPhone);
-      final caseType = prefs.getString(_kDraftCaseType);
-      final caseSeverity = prefs.getString(_kDraftCaseSeverity);
-      final locationAddress = prefs.getString(_kDraftLocationAddress);
-      final latitude = prefs.getDouble(_kDraftLatitude);
-      final longitude = prefs.getDouble(_kDraftLongitude);
+      final description = GetStorage().read<String>(_kDraftDescription);
+      final floor = GetStorage().read<String>(_kDraftFloor);
+      final reporterName = GetStorage().read<String>(_kDraftReporterName);
+      final reporterPhone = GetStorage().read<String>(_kDraftReporterPhone);
+      final caseType = GetStorage().read<String>(_kDraftCaseType);
+      final caseSeverity = GetStorage().read<String>(_kDraftCaseSeverity);
+      final locationAddress = GetStorage().read<String>(_kDraftLocationAddress);
+      final latitude = GetStorage().read<double>(_kDraftLatitude);
+      final longitude = GetStorage().read<double>(_kDraftLongitude);
       
       if (mounted) {
           setState(() {
@@ -400,36 +397,34 @@ class _ReportCaseScreenState extends State<ReportCaseScreen> {
   }
   }
 
-  // Save draft data to SharedPreferences
+  // Save draft data to GetStorage
   Future<void> _saveDraftData() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      
-      await prefs.setString(_kDraftDescription, _descriptionController.text);
-      await prefs.setString(_kDraftFloor, _floorController.text);
-      await prefs.setString(_kDraftReporterName, _reporterNameController.text);
-      await prefs.setString(_kDraftReporterPhone, _reporterPhoneController.text);
+      GetStorage().write(_kDraftDescription, _descriptionController.text);
+      GetStorage().write(_kDraftFloor, _floorController.text);
+      GetStorage().write(_kDraftReporterName, _reporterNameController.text);
+      GetStorage().write(_kDraftReporterPhone, _reporterPhoneController.text);
       if (_caseType != null) {
-        await prefs.setString(_kDraftCaseType, _caseType!);
+        GetStorage().write(_kDraftCaseType, _caseType!);
       } else {
-        await prefs.remove(_kDraftCaseType);
+        GetStorage().remove(_kDraftCaseType);
       }
       if (_caseSeverity != null) {
-        await prefs.setString(_kDraftCaseSeverity, _caseSeverity!);
+        GetStorage().write(_kDraftCaseSeverity, _caseSeverity!);
       } else {
-        await prefs.remove(_kDraftCaseSeverity);
+        GetStorage().remove(_kDraftCaseSeverity);
       }
       if (_locationAddress != null) {
-        await prefs.setString(_kDraftLocationAddress, _locationAddress!);
+        GetStorage().write(_kDraftLocationAddress, _locationAddress!);
       } else {
-        await prefs.remove(_kDraftLocationAddress);
+        GetStorage().remove(_kDraftLocationAddress);
       }
       if (_selectedPosition != null) {
-        await prefs.setDouble(_kDraftLatitude, _selectedPosition!.latitude);
-        await prefs.setDouble(_kDraftLongitude, _selectedPosition!.longitude);
+        GetStorage().write(_kDraftLatitude, _selectedPosition!.latitude);
+        GetStorage().write(_kDraftLongitude, _selectedPosition!.longitude);
       } else {
-        await prefs.remove(_kDraftLatitude);
-        await prefs.remove(_kDraftLongitude);
+        GetStorage().remove(_kDraftLatitude);
+        GetStorage().remove(_kDraftLongitude);
       }
     } catch (e) {
       debugPrint('Error saving draft data: $e');
@@ -439,16 +434,15 @@ class _ReportCaseScreenState extends State<ReportCaseScreen> {
   // Clear draft data after successful save
   Future<void> _clearDraftData() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.remove(_kDraftDescription);
-      await prefs.remove(_kDraftFloor);
-      await prefs.remove(_kDraftReporterName);
-      await prefs.remove(_kDraftReporterPhone);
-      await prefs.remove(_kDraftCaseType);
-      await prefs.remove(_kDraftCaseSeverity);
-      await prefs.remove(_kDraftLocationAddress);
-      await prefs.remove(_kDraftLatitude);
-      await prefs.remove(_kDraftLongitude);
+      GetStorage().remove(_kDraftDescription);
+      GetStorage().remove(_kDraftFloor);
+      GetStorage().remove(_kDraftReporterName);
+      GetStorage().remove(_kDraftReporterPhone);
+      GetStorage().remove(_kDraftCaseType);
+      GetStorage().remove(_kDraftCaseSeverity);
+      GetStorage().remove(_kDraftLocationAddress);
+      GetStorage().remove(_kDraftLatitude);
+      GetStorage().remove(_kDraftLongitude);
     } catch (e) {
       debugPrint('Error clearing draft data: $e');
     }

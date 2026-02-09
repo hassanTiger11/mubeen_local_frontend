@@ -24,7 +24,7 @@
  */
 import 'dart:ui';
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:get_storage/get_storage.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import '../l10n/app_localizations.dart';
@@ -81,9 +81,8 @@ class _RegisterCaseStartScreenState extends State<RegisterCaseStartScreen> {
 
   Future<void> _initClientAndLoadApiKey() async {
     // تهيئة FrappeClient أولاً
-    final prefs = await SharedPreferences.getInstance();
-    final token = prefs.getString(_kAuthTokenKey);
-    final userJson = prefs.getString(_kUserDataKey);
+    final token = GetStorage().read<String>(_kAuthTokenKey);
+    final userJson = GetStorage().read<String>(_kUserDataKey);
     
     if (token == null || token.isEmpty) {
       if (mounted) {
@@ -345,11 +344,10 @@ class _RegisterCaseStartScreenState extends State<RegisterCaseStartScreen> {
     // If we already have a main chat name (coming from History resume), persist mapping then return.
     if (_mainChatName != null && _mainChatName!.isNotEmpty) {
       try {
-        final prefs = await SharedPreferences.getInstance();
         final key = _draftMainChatKeyForReportCase(reportCaseName);
-        final existing = prefs.getString(key);
+        final existing = GetStorage().read<String>(key);
         if (existing == null || existing.isEmpty) {
-          await prefs.setString(key, _mainChatName!);
+          GetStorage().write(key, _mainChatName!);
         }
       } catch (_) {
         // ignore
@@ -359,8 +357,7 @@ class _RegisterCaseStartScreenState extends State<RegisterCaseStartScreen> {
 
     // Try cached mapping
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final cached = prefs.getString(_draftMainChatKeyForReportCase(reportCaseName));
+      final cached = GetStorage().read<String>(_draftMainChatKeyForReportCase(reportCaseName));
       if (cached != null && cached.isNotEmpty) {
         _mainChatName = cached;
         return cached;
@@ -391,8 +388,7 @@ class _RegisterCaseStartScreenState extends State<RegisterCaseStartScreen> {
       if (name != null && name.isNotEmpty) {
         _mainChatName = name;
         try {
-          final prefs = await SharedPreferences.getInstance();
-          await prefs.setString(_draftMainChatKeyForReportCase(reportCaseName), name);
+          GetStorage().write(_draftMainChatKeyForReportCase(reportCaseName), name);
         } catch (_) {
           // ignore
         }
@@ -413,8 +409,7 @@ class _RegisterCaseStartScreenState extends State<RegisterCaseStartScreen> {
     String? name = _mainChatName;
     if (name == null || name.isEmpty) {
       try {
-        final prefs = await SharedPreferences.getInstance();
-        name = prefs.getString(_draftMainChatKeyForReportCase(reportCaseName));
+        name = GetStorage().read<String>(_draftMainChatKeyForReportCase(reportCaseName));
       } catch (_) {
         // ignore
       }
@@ -487,8 +482,7 @@ class _RegisterCaseStartScreenState extends State<RegisterCaseStartScreen> {
       final reportCaseName = widget.reportCase;
       if (reportCaseName != null && reportCaseName.isNotEmpty) {
         try {
-          final prefs = await SharedPreferences.getInstance();
-          await prefs.remove(_draftMainChatKeyForReportCase(reportCaseName));
+          GetStorage().remove(_draftMainChatKeyForReportCase(reportCaseName));
         } catch (_) {
           // ignore
         }

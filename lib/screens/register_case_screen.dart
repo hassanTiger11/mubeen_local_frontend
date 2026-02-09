@@ -24,7 +24,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_sound/flutter_sound.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:get_storage/get_storage.dart';
 
 import '../l10n/app_localizations.dart';
 import '../models/main_chat_payload.dart';
@@ -116,9 +116,8 @@ class _RegisterCaseScreenState extends State<RegisterCaseScreen> {
   }
 
   Future<void> _initFrappeClient() async {
-    final prefs = await SharedPreferences.getInstance();
-    final token = prefs.getString(_kAuthTokenKey);
-    final userJson = prefs.getString(_kUserDataKey);
+    final token = GetStorage().read<String>(_kAuthTokenKey);
+    final userJson = GetStorage().read<String>(_kUserDataKey);
 
     if (token == null || token.isEmpty) {
       return;

@@ -29,7 +29,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:get_storage/get_storage.dart';
 
 import '../models/main_chat_payload.dart';
 import '../services/realtime_client.dart';
@@ -192,9 +192,8 @@ class _RegisterCaseRecordingScreenState extends State<RegisterCaseRecordingScree
   // تهيئة FrappeClient بشكل غير متزامن (للتحديثات فقط، لا يؤثر على بدء التسجيل)
   Future<void> _initFrappeClientAsync() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final token = prefs.getString(_kAuthTokenKey);
-      final userJson = prefs.getString(_kUserDataKey);
+      final token = GetStorage().read<String>(_kAuthTokenKey);
+      final userJson = GetStorage().read<String>(_kUserDataKey);
       
       if (token != null && token.isNotEmpty) {
         final client = FrappeClient(baseUrl: AppConfig.frappeBaseUrl)..setAuthToken(token);

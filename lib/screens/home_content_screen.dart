@@ -21,7 +21,7 @@
  */
 import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:get_storage/get_storage.dart';
 import '../l10n/app_localizations.dart';
 import '../services/frappe_client.dart';
 import '../config/app_config.dart';
@@ -50,9 +50,8 @@ class _HomeContentScreenState extends State<HomeContentScreen> {
   }
 
   Future<void> _initClient() async {
-    final prefs = await SharedPreferences.getInstance();
-    final token = prefs.getString(_kAuthTokenKey);
-    final userJson = prefs.getString(_kUserDataKey);
+    final token = GetStorage().read<String>(_kAuthTokenKey);
+    final userJson = GetStorage().read<String>(_kUserDataKey);
     
     if (token == null || token.isEmpty) {
       if (mounted) {
@@ -96,9 +95,8 @@ class _HomeContentScreenState extends State<HomeContentScreen> {
       }
     } on FrappeAuthException catch (e) {
       // Token is invalid, clear it and redirect to login
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.remove(_kAuthTokenKey);
-      await prefs.remove(_kUserDataKey);
+      GetStorage().remove(_kAuthTokenKey);
+      GetStorage().remove(_kUserDataKey);
       
       if (mounted) {
         Navigator.of(context).pushAndRemoveUntil(

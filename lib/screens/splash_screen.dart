@@ -22,7 +22,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:get_storage/get_storage.dart';
 
 import '../services/frappe_client.dart';
 import 'main_screen.dart';
@@ -60,9 +60,8 @@ class _SplashScreenState extends State<SplashScreen> {
 
   Future<void> _decideNext() async {
     await Future.delayed(const Duration(seconds: 3));
-    final prefs = await SharedPreferences.getInstance();
-    final token = prefs.getString(_kAuthTokenKey);
-    final userJson = prefs.getString(_kUserDataKey);
+    final token = GetStorage().read<String>(_kAuthTokenKey);
+    final userJson = GetStorage().read<String>(_kUserDataKey);
 
     if (!mounted) return;
 
@@ -99,8 +98,8 @@ class _SplashScreenState extends State<SplashScreen> {
       );
     } catch (e) {
       // Token is invalid or expired, clear it and go to login
-      await prefs.remove(_kAuthTokenKey);
-      await prefs.remove(_kUserDataKey);
+      GetStorage().remove(_kAuthTokenKey);
+      GetStorage().remove(_kUserDataKey);
       
       if (!mounted) return;
       Navigator.of(context).pushReplacement(

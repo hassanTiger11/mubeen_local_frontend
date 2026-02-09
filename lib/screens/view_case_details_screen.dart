@@ -25,7 +25,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:get_storage/get_storage.dart';
 
 import '../l10n/app_localizations.dart';
 import '../services/frappe_client.dart';
@@ -76,9 +76,8 @@ class _ViewCaseDetailsScreenState extends State<ViewCaseDetailsScreen> {
   }
 
   Future<void> _initFrappeClient() async {
-    final prefs = await SharedPreferences.getInstance();
-    final token = prefs.getString(_kAuthTokenKey);
-    final userJson = prefs.getString(_kUserDataKey);
+    final token = GetStorage().read<String>(_kAuthTokenKey);
+    final userJson = GetStorage().read<String>(_kUserDataKey);
 
     if (token == null || token.isEmpty) {
       setState(() {

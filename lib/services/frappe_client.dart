@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:get_storage/get_storage.dart';
 
 enum FrappeAuthField { email, password, otp }
 
@@ -569,10 +569,9 @@ class FrappeClient {
       if (newToken is String && newToken.isNotEmpty) {
         // حدّث التوكن في الذاكرة
         setAuthToken(newToken);
-        // واحفظه أيضاً في SharedPreferences ليُستخدم بعد إعادة فتح التطبيق
+        // واحفظه أيضاً في GetStorage ليُستخدم بعد إعادة فتح التطبيق
         try {
-          final prefs = await SharedPreferences.getInstance();
-          await prefs.setString(_kAuthTokenKey, newToken);
+          GetStorage().write(_kAuthTokenKey, newToken);
         } catch (_) {
           // نتجاهل أخطاء التخزين حتى لا نكسر تجربة المستخدم
         }
@@ -706,21 +705,19 @@ class FrappeClient {
     if (newToken is String && newToken.isNotEmpty) {
       setAuthToken(newToken);
       try {
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.setString(_kAuthTokenKey, newToken);
+        GetStorage().write(_kAuthTokenKey, newToken);
       } catch (_) {
         // تجاهل أخطاء التخزين حتى لا تتعطل التجربة
       }
     }
 
-    // حفظ بيانات المستخدم المحدثة (إن وُجدت) في الذاكرة و SharedPreferences
+    // حفظ بيانات المستخدم المحدثة (إن وُجدت) في الذاكرة و GetStorage
     final user = root['user'];
     if (user is Map<String, dynamic>) {
       final userMap = Map<String, dynamic>.from(user);
       setCurrentUser(userMap);
       try {
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.setString(_kUserDataKey, jsonEncode(userMap));
+        GetStorage().write(_kUserDataKey, jsonEncode(userMap));
       } catch (_) {
         // تجاهل أخطاء التخزين
       }

@@ -34,7 +34,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 // import 'package:image_picker/image_picker.dart'; // Hidden for now
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:get_storage/get_storage.dart';
 
 import '../l10n/app_localizations.dart';
 import '../models/main_chat_payload.dart';
@@ -129,9 +129,8 @@ class _RegisterCaseFieldsScreenState extends State<RegisterCaseFieldsScreen> {
   }
 
   Future<void> _initFrappeClient() async {
-    final prefs = await SharedPreferences.getInstance();
-    final token = prefs.getString(_kAuthTokenKey);
-    final userJson = prefs.getString(_kUserDataKey);
+    final token = GetStorage().read<String>(_kAuthTokenKey);
+    final userJson = GetStorage().read<String>(_kUserDataKey);
 
     if (token == null || token.isEmpty) {
       return;
@@ -192,10 +191,9 @@ class _RegisterCaseFieldsScreenState extends State<RegisterCaseFieldsScreen> {
     // Prefer state value
     if (_mainChatName != null && _mainChatName!.isNotEmpty) return _mainChatName;
 
-    // Try SharedPreferences mapping
+    // Try GetStorage mapping
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final cached = prefs.getString(_draftMainChatKeyForReportCase(reportCaseName));
+      final cached = GetStorage().read<String>(_draftMainChatKeyForReportCase(reportCaseName));
       if (cached != null && cached.isNotEmpty) {
         _mainChatName = cached;
         return cached;
@@ -223,8 +221,7 @@ class _RegisterCaseFieldsScreenState extends State<RegisterCaseFieldsScreen> {
       if (name != null && name.isNotEmpty) {
         _mainChatName = name;
         try {
-          final prefs = await SharedPreferences.getInstance();
-          await prefs.setString(_draftMainChatKeyForReportCase(reportCaseName), name);
+          GetStorage().write(_draftMainChatKeyForReportCase(reportCaseName), name);
         } catch (_) {
           // ignore
         }
@@ -296,20 +293,19 @@ class _RegisterCaseFieldsScreenState extends State<RegisterCaseFieldsScreen> {
     }
 
     final resp = await client.saveMobileMainChat(data);
-    final savedName = (resp['name'] as String?)?.trim();
-    if (savedName != null && savedName.isNotEmpty) {
-      _mainChatName = savedName;
-      final reportCaseName = widget.formDraft.reportCase;
-      if (reportCaseName != null && reportCaseName.isNotEmpty) {
-        try {
-          final prefs = await SharedPreferences.getInstance();
-          await prefs.setString(_draftMainChatKeyForReportCase(reportCaseName), savedName);
-        } catch (_) {
-          // ignore
+      final savedName = (resp['name'] as String?)?.trim();
+      if (savedName != null && savedName.isNotEmpty) {
+        _mainChatName = savedName;
+        final reportCaseName = widget.formDraft.reportCase;
+        if (reportCaseName != null && reportCaseName.isNotEmpty) {
+          try {
+            GetStorage().write(_draftMainChatKeyForReportCase(reportCaseName), savedName);
+          } catch (_) {
+            // ignore
+          }
         }
+        return savedName;
       }
-      return savedName;
-    }
     return draftName;
   }
 
@@ -677,8 +673,7 @@ class _RegisterCaseFieldsScreenState extends State<RegisterCaseFieldsScreen> {
       final reportCaseName = widget.formDraft.reportCase;
       if (reportCaseName != null && reportCaseName.isNotEmpty) {
         try {
-          final prefs = await SharedPreferences.getInstance();
-          await prefs.remove(_draftMainChatKeyForReportCase(reportCaseName));
+          GetStorage().remove(_draftMainChatKeyForReportCase(reportCaseName));
         } catch (_) {
           // ignore
         }

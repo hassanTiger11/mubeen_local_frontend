@@ -26,7 +26,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:get_storage/get_storage.dart';
 
 import '../services/frappe_client.dart';
 import '../l10n/app_localizations.dart';
@@ -78,12 +78,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _init() async {
-    final prefs = await SharedPreferences.getInstance();
-    final token = prefs.getString(_kAuthTokenKey);
-    final userJson = prefs.getString(_kUserDataKey);
+    final token = GetStorage().read<String>(_kAuthTokenKey);
+    final userJson = GetStorage().read<String>(_kUserDataKey);
     
     // Load saved language preference
-    final savedLanguage = prefs.getString('app_language') ?? 'en';
+    final savedLanguage = GetStorage().read<String>('app_language') ?? 'en';
     if (mounted) {
       setState(() {
         _language = savedLanguage;
@@ -156,9 +155,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _logout() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_kAuthTokenKey);
-    await prefs.remove(_kUserDataKey);
+    GetStorage().remove(_kAuthTokenKey);
+    GetStorage().remove(_kUserDataKey);
     if (!mounted) return;
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(builder: (_) => const LoginScreen()),
@@ -219,9 +217,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
       await _client.deleteAccount();
       
       // Clear local data
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.remove(_kAuthTokenKey);
-      await prefs.remove(_kUserDataKey);
+      GetStorage().remove(_kAuthTokenKey);
+      GetStorage().remove(_kUserDataKey);
       
       if (!mounted) return;
       

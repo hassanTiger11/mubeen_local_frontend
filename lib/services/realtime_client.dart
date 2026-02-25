@@ -78,9 +78,28 @@ class RealtimeClient {
   bool get isConnecting => _isConnecting;
 
   Future<bool> _ensureMic() async {
-    final status = await Permission.microphone.request();
+  // Check current status
+  PermissionStatus status = await Permission.microphone.status;
+  
+  if (status.isGranted) {
+    return true;
+  }
+  
+  // If permanently denied, we need to guide user to Settings
+  if (status.isPermanentlyDenied) {
+    // Note: You can't programmatically open Settings from a service class
+    // You'd need to pass a BuildContext or use a callback
+    throw Exception('Microphone permission is permanently denied. Please enable it in Settings.');
+  }
+  
+  // Request permission - THIS SHOWS NATIVE iOS DIALOG
+  if (status.isDenied) {
+    status = await Permission.microphone.request();
     return status.isGranted;
   }
+  
+  return false;
+}
 
   // --------------------------------------------------------------------------
   // START STREAM A: REAL-TIME AUDIO TRANSCRIPTION PIPELINE

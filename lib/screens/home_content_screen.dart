@@ -198,47 +198,51 @@ class _HomeContentScreenState extends State<HomeContentScreen> {
       required String subtitle,
       required IconData icon,
       bool disabled = false}) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: disabled ? 0.5 : 0.85),
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: disabled ? 0.02 : 0.05),
-            blurRadius: 16,
-            offset: const Offset(0, 10),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            height: 32,
-            width: 32,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(12),
-              color: const Color(0xFF8EC9E4).withValues(alpha: disabled ? 0.08 : 0.15),
+    return ConstrainedBox(
+      // Ensures both action cards have consistent height even if one subtitle wraps.
+      constraints: const BoxConstraints(minHeight: 140),
+      child: Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: disabled ? 0.5 : 0.85),
+          borderRadius: BorderRadius.circular(24),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: disabled ? 0.02 : 0.05),
+              blurRadius: 16,
+              offset: const Offset(0, 10),
             ),
-            child: Icon(icon, size: 18, color: disabled ? Colors.grey : Colors.black87),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            title,
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: disabled ? Colors.grey : Colors.black87,
-                ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            subtitle,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: disabled ? Colors.grey : Colors.black54,
-                ),
-          ),
-        ],
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              height: 32,
+              width: 32,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(12),
+                color: const Color(0xFF8EC9E4).withValues(alpha: disabled ? 0.08 : 0.15),
+              ),
+              child: Icon(icon, size: 18, color: disabled ? Colors.grey : Colors.black87),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              title,
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: disabled ? Colors.grey : Colors.black87,
+                  ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              subtitle,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: disabled ? Colors.grey : Colors.black54,
+                  ),
+            ),
+          ],
+        ),
       ),
     );
   }

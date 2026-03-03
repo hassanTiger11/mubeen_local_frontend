@@ -80,6 +80,12 @@ class RealtimeClient {
   Future<bool> _ensureMic() async {
   // Check current status
   PermissionStatus status = await Permission.microphone.status;
+
+  // Request permission - THIS SHOWS NATIVE iOS DIALOG
+  if (status.isDenied) {
+    status = await Permission.microphone.request();
+    return status.isGranted;
+  }
   
   if (status.isGranted) {
     return true;
@@ -92,11 +98,6 @@ class RealtimeClient {
     throw Exception('Microphone permission is permanently denied. Please enable it in Settings.');
   }
   
-  // Request permission - THIS SHOWS NATIVE iOS DIALOG
-  if (status.isDenied) {
-    status = await Permission.microphone.request();
-    return status.isGranted;
-  }
   
   return false;
 }
